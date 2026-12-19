@@ -75,13 +75,17 @@ public static class ModEntry
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static void RegisterKernelHooks()
     {
-        // The live game triples a Cheated bot's gold inside PlayerCmd.GainGold
-        // (BotGoldCheatPatch). The simulator pays gold through its own ledger and never
-        // passes that command, so it needs the same rule to predict the same numbers —
-        // otherwise a Cheated seat's gold-gain card drifts on `field=gold` the instant it
-        // resolves.
+        // CoopBuddy: Cheated bots get 5x gold. The live game multiplies it inside
+        // PlayerCmd.GainGold (BotGoldCheatPatch); the simulator pays gold through its
+        // own ledger and never passes that command, so it mirrors the same rule.
         CoopBots.Kernel.Vendor.SimulatedGoldGain.MultiplierResolver =
-            static netId => BotRegistry.IsCheated(netId) ? 3 : 1;
+            static netId => BotRegistry.IsCheated(netId) ? 5 : 1;
+
+        // CoopBuddy: +1 max energy for Cheated bots. Same two-sided mirror as gold —
+        // the live patch is on PlayerCombatState.get_MaxEnergy, and the simulator's
+        // PersistentPowerSupport.GetModifiedMaxEnergy reads this resolver.
+        CoopBots.Kernel.Vendor.CheatResolvers.MaxEnergyBonus =
+            static netId => BotRegistry.IsCheated(netId) ? 1m : 0m;
     }
 }
 

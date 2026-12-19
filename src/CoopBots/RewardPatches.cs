@@ -243,6 +243,6 @@ internal static class BotGoldCheatPatch
     {
         if (wasStolenBack || !BotRegistry.IsCheated(player.NetId))
             return;
-        amount *= 3m;
+        amount *= 5m; // CoopBuddy: Cheated tier pays 5x gold
     }
 }

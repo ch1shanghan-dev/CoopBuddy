@@ -11,7 +11,7 @@ public enum BotDifficulty : byte
     Flash = 0,
     /// <summary>1.5s between cards, half again more thinking budget.</summary>
     Pro = 1,
-    /// <summary>Pro speed and thinking, plus 3x gold.</summary>
+    /// <summary>Pro speed and thinking, plus 5x gold and +1 max energy (CoopBuddy).</summary>
     Cheated = 2,
 }
 
@@ -38,7 +38,7 @@ public static class BotDifficultyNames
     {
         BotDifficulty.Flash => "0.5 秒/张 · 思考预算 ×0.5 · 出牌最快",
         BotDifficulty.Pro => "1.5 秒/张 · 思考预算 ×1.5 · 默认",
-        BotDifficulty.Cheated => "与 Pro 同节奏 · 额外 3 倍金币",
+        BotDifficulty.Cheated => "与 Pro 同节奏 · 5 倍金币 · 能量上限 +1",
         _ => "",
     };
 
@@ -46,7 +46,7 @@ public static class BotDifficultyNames
     {
         BotDifficulty.Flash => "0.5 s per card · thinking x0.5 · fastest",
         BotDifficulty.Pro => "1.5 s per card · thinking x1.5 · default",
-        BotDifficulty.Cheated => "Pro pacing · 3x gold",
+        BotDifficulty.Cheated => "Pro pacing · 5x gold · +1 max energy",
         _ => "",
     };
 

@@ -5,9 +5,11 @@
 ## 和原版的区别
 
 1. **Bot 用社区梗名**：鸡煲、猎宝、战士鸽、储君、骨妹、黄色奶龙（按席位轮换），取代原来的 `Bot 1 / Bot 2`。纯显示改动，不影响联机协议或 AI 行为。
-2. **地图路线黄线默认关闭**：原版无条件在地图上画金色推荐路线，本 fork 默认不画。
-   - 想重新打开：启动游戏前设环境变量 `COOPBUDDY_SHOW_ROUTE=1`。
-3. **独立 MOD id**：`CoopBuddy`，与原版 `CoopBots` 并存不冲突。**所有同房玩家必须装同一个 MOD**（原版也要求全员同版本）。
+2. **地图路线黄线彻底关闭**：原版无条件在地图上画金色推荐路线，本 fork 从调用处直接关掉，没有设置也没有环境变量。
+3. **作弊档（Cheated）增强**：5 倍金币、战斗能量上限 +1、开局获得 1 个随机强力遗物。遗物按席位 NetId 确定性选择，全端一致，走游戏原生 `RelicCmd.Obtain` 广播同步。Flash / Pro 档不变，Bot 思考逻辑一律不动。
+4. **独立 MOD id**：`CoopBuddy`，与原版 `CoopBots` 并存不冲突。**所有同房玩家必须装同一个 MOD**（原版也要求全员同版本）。
+
+作弊档随机遗物池：`ICE_CREAM`、`POTION_BELT`、`FROZEN_EGG`、`BAG_OF_PREPARATION`、`RING_OF_THE_SNAKE`、`ORICHALCUM`、`ANCHOR`、`PENNANT`、`LANTERN`、`COFFEE_DRIP`。全端按同一个 NetId 算出同一个遗物，不会因各自随机而不同步。
 
 其余功能（Flash/Pro/Cheated 三档、战斗求解、选牌、商店、事件、营地、路线建议）与原版一致。
 

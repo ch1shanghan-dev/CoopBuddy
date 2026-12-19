@@ -19,20 +19,12 @@ internal static class MapRouteOverlay
     private static string signature = "";
     private static bool warned;
 
-    // CoopBuddy: the route line is off by default. Opt in with
-    // COOPBUDDY_SHOW_ROUTE=1 (or "true") if you actually want the hint.
-    private static bool Enabled
-    {
-        get
-        {
-            var value = System.Environment.GetEnvironmentVariable("COOPBUDDY_SHOW_ROUTE");
-            return value is "1" or "true" or "TRUE" or "True";
-        }
-    }
-
+    // CoopBuddy: the route line is permanently disabled. No setting, no env var —
+    // the old overlay code is kept only so it can be restored by editing this
+    // one line if the owner ever wants it back.
     internal static void Update(RunState state)
     {
-        if (!Enabled) { Clear(); return; }
+        Clear(); return;
         try
         {
             var screen = NMapScreen.Instance;
