@@ -7,7 +7,8 @@
 1. **Bot 用社区梗名**：鸡煲、猎宝、战士鸽、储君、骨妹、黄色奶龙（按席位轮换），取代原来的 `Bot 1 / Bot 2`。纯显示改动，不影响联机协议或 AI 行为。
 2. **地图路线黄线彻底关闭**：原版无条件在地图上画金色推荐路线，本 fork 从调用处直接关掉，没有设置也没有环境变量。
 3. **作弊档（Cheated）增强**：5 倍金币、战斗能量上限 +1、开局获得 1 个遗物。遗物池为指定的 24 个（中文名按游戏简中文本表逐项核对 ID）；按整个 NetId 做 Murmur 哈希后确定性选一个，已拥有的顺延到下一个，全端一致，走游戏原生 `RelicCmd.Obtain` 广播同步。Flash / Pro 档不变，Bot 思考逻辑一律不动。
-4. **独立 MOD id**：`CoopBuddy`，与原版 `CoopBots` 并存不冲突。**所有同房玩家必须装同一个 MOD**（原版也要求全员同版本）。
+4. **RitsuLib 总开关**：RitsuLib 设置页 → `CoopBuddy` → 「启用 CoopBuddy 队友」，全局持久化，默认开。关掉后大厅不再允许添加 Bot、局内 BotRuntime 主驱动停止。建议在大厅阶段切换；已入座的 Bot 可能仍响应原生选择事件。
+5. **独立 MOD id**：`CoopBuddy`，与原版 `CoopBots` 并存不冲突。**所有同房玩家必须装同一个 MOD**（原版也要求全员同版本）。
 
 作弊档遗物池（24 个）：微型帐篷 `MINIATURE_TENT`、火龙果 `DRAGON_FRUIT`、奇怪的灯 `BIZARRE_LAMP`、会员卡 `MEMBERSHIP_CARD`、工具箱 `TOOLBOX`、熔火之蛋 `MOLTEN_EGG`、毒素之蛋 `TOXIC_EGG`、冰淇淋 `ICE_CREAM`、铲子 `SHOVEL`、冻结之蛋 `FROZEN_EGG`、赌博筹码 `GAMBLING_CHIP`、烦人机关盒 `VEXING_PUZZLEBOX`、坚固钳子 `STURDY_CLAMP`、历石 `STONE_CALENDAR`、恶魔之舌 `DEMON_TONGUE`、寻龙尺 `DOWSING_ROD`、沙堡 `SAND_CASTLE`、古老牙齿 `ARCHAIC_TOOTH`、营养汤 `NUTRITIOUS_SOUP`、亮片 `GLITTER`、战锤 `WAR_HAMMER`、黑星 `BLACK_STAR`、符文金字塔 `RUNIC_PYRAMID`、潘多拉魔盒 `PANDORAS_BOX`。
 
@@ -52,6 +53,9 @@ $ritsuShared = 'C:\SteamLibrary\steamapps\workshop\content\2868840\3747602295\sh
 | `src/CoopBots/BotRegistry.cs` | Bot 社区梗名；难度后缀按游戏语言切换（英文客户端不再中英混杂） |
 | `src/CoopBots/LobbyUi.cs` | 大厅名单显示梗名 |
 | `src/CoopBots/BotDifficulty.cs` | 作弊档说明补全「随机遗物」（中英文） |
+| `src/CoopBots/CoopBuddySettings.cs` | RitsuLib 设置页与全局持久化总开关 |
+| `src/CoopBots/LobbyBotService.cs` / `BotRuntime.cs` / `ModEntry.cs` | 总开关拦截点：加 Bot、局内驱动、初始化注册 |
+| `src/CoopBots/CoopBots.csproj` | 补 RitsuLib facade / Runtime / Shared / Settings 引用，均 `Private=false` |
 | `src/CoopBots/MapRouteOverlay.cs` | 黄线调用处直接 `return` 硬关闭，无开关 |
 | `src/CoopBots/CheatPatches.cs` | 作弊档 24 遗物哈希选择 + 已有跳过；遗物池暴露给审计门禁读取 |
 | `src/CoopBots/RewardPatches.cs` / `ModEntry.cs` | 5 倍金币、能量 +1 的实盘与模拟器双向镜像 |
@@ -59,7 +63,8 @@ $ritsuShared = 'C:\SteamLibrary\steamapps\workshop\content\2868840\3747602295\sh
 | `src/CoopBots.CombatSolver106/Sources/` | 回移 CombatSolver 上游 `8480097`/`65d234d`：未知 CardKeyword 走可回退异常、卡池遇非原生卡明确报错而非静默丢弃（改种子抽牌结果） |
 | `scripts/import-combatsolver-106-full.py` | 把上述回移写进导入 PATCHES，重导入可复现 |
 | `tests/PatchSmoke/RelicAuditScenarios.cs` | 遗物池静态门禁：直接读 `CheatBuffs.RelicPool`，断言 ID 合法、无重复、均有对应遗物类型；角色池限制属运行时，离线不覆盖 |
-| `src/CoopBots/mod_manifest.json` | MOD 身份与版本 `0.41.2-coopbuddy.4` |
+| `tests/PatchSmoke/MasterSwitchAuditScenarios.cs` | 总开关 IL 门禁：验证设置页注册、加 Bot 与局内驱动都读取开关 |
+| `src/CoopBots/mod_manifest.json` | MOD 身份与版本 `0.41.2-coopbuddy.5` |
 
 ### 测试门禁
 
@@ -68,6 +73,7 @@ dotnet run --project tests/PatchSmoke/PatchSmoke.csproj \
   -p:STS2DataDir="..." -p:RitsuLibDir="..." -p:RitsuLibSharedDir="..." \
   --no-launch-profile -- --manifest-only     # 清单与加载顺序
 dotnet run --project tests/PatchSmoke/PatchSmoke.csproj ... -- --relic-audit   # 遗物池静态审计
+dotnet run --project tests/PatchSmoke/PatchSmoke.csproj ... -- --master-switch-audit  # 总开关 IL 门禁
 ```
 
 ## 许可与致谢

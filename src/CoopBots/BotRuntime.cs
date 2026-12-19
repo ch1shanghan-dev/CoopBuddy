@@ -73,6 +73,12 @@ public static partial class BotRuntime
         if (LiveTestMenuTicker.Armed) LiveTestAutoStart.BotTicks++;
         try
         {
+            // Master switch from the RitsuLib settings page. Checked every tick so
+            // turning it off stops the driver without a restart; the setting is
+            // global and persisted, not a per-seat or per-run value.
+            if (!CoopBuddySettings.Enabled)
+                return;
+
             var manager = RunManager.Instance;
             if (!manager.IsInProgress)
             {

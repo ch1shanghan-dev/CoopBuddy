@@ -11,6 +11,11 @@ var harmony = new Harmony("cn.xiwa.sts2.coopbots.smoke");
 LobbyBotService.ValidateRuntimeSchema();
 harmony.PatchAll(typeof(ModEntry).Assembly);
 
+if (args.Contains("--master-switch-audit"))
+{
+    MasterSwitchAuditScenarios.Run(); return;
+}
+
 if (args.Contains("--relic-audit"))
 {
     RelicAuditScenarios.Run(); return;

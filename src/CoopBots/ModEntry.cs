@@ -16,7 +16,7 @@ public static class ModEntry
     /// </summary>
     public static readonly string Version = ResolveVersion();
 
-    internal const string FallbackVersion = "0.41.2-coopbuddy.4";
+    internal const string FallbackVersion = "0.41.2-coopbuddy.5";
 
     private static string ResolveVersion()
     {
@@ -41,6 +41,18 @@ public static class ModEntry
     {
         try
         {
+            // RitsuLib settings page is registered before the runtime schema check so
+            // the master switch is reachable even if a later compatibility check fails.
+            try
+            {
+                CoopBuddySettings.Register();
+            }
+            catch (Exception settingsError)
+            {
+                // A settings-page failure must not take down the whole mod: the
+                // switch fails open (Enabled=true) and the previous behavior stands.
+                Log.Warn($"CoopBuddy settings registration failed; master switch stays ON: {settingsError}");
+            }
             RegisterKernelHooks();
             LobbyBotService.ValidateRuntimeSchema();
             var harmony = new Harmony("cn.xiwa.sts2.coopbots");

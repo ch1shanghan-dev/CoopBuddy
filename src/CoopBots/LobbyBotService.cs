@@ -72,6 +72,11 @@ public static class LobbyBotService
     public static bool Add(StartRunLobby lobby, CharacterModel character, BotDifficulty difficulty, out string error)
     {
         error = string.Empty;
+        if (!CoopBuddySettings.Enabled)
+        {
+            error = "CoopBuddy 总开关已关闭（RitsuLib 设置页）";
+            return false;
+        }
         if (lobby.NetService.Type != NetGameType.Host)
         {
             error = "只有房主能添加机器人";

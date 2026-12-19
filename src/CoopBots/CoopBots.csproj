@@ -42,6 +42,29 @@
     </Reference>
   </ItemGroup>
 
+  <!-- RitsuLib settings page: facade + the modules that own the settings API.
+       Unconditional because both the data-dir and reference-assembly builds need it.
+       Private=false everywhere: host and framework assemblies must never be
+       copied into the mod folder (type-identity / loader isolation). -->
+  <ItemGroup>
+    <Reference Include="STS2-RitsuLib">
+      <HintPath>$(RitsuLibDir)/STS2-RitsuLib.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="STS2-RitsuLib.Runtime">
+      <HintPath>$(RitsuLibDir)/STS2-RitsuLib.Runtime.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="STS2-RitsuLib.Shared">
+      <HintPath>$(RitsuLibSharedDir)/STS2-RitsuLib.Shared.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="STS2-RitsuLib.Settings">
+      <HintPath>$(RitsuLibSharedDir)/STS2-RitsuLib.Settings.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
   <ItemGroup Condition="'$(STS2ReferenceVersion)' != ''">
     <PackageReference Include="BSchneppe.Sts2.ReferenceAssemblies" Version="$(STS2ReferenceVersion)" PrivateAssets="All" />
   </ItemGroup>
