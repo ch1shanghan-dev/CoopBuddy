@@ -51,8 +51,8 @@ public static class BotRegistry
         "猎宝",   // 静默猎手 · 永远的 T0
         "战士鸽", // 铁甲战士
         "储君",   // 群星王座的继承人
-        "亡者",   // 亡灵契约师
-        "愚者",   // The Fool
+        "骨妹",       // 亡灵契约师
+        "黄色奶龙",   // The Fool
     ];
 
     /// <summary>CoopBuddy: the bare community nickname for a bot seat.</summary>
