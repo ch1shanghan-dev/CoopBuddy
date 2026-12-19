@@ -23,7 +23,7 @@ internal static class CheatBuffs
     // User-picked pool. IDs resolved against the game's zh_CN title table, so
     // the Chinese names map 1:1 to ModelDb relic entries. Mixed combat and
     // pickup-time effects on purpose; see README for the risk notes.
-    private static readonly string[] RelicPool =
+    internal static readonly string[] RelicPool =
     [
         "MINIATURE_TENT",   // 微型帐篷
         "DRAGON_FRUIT",     // 火龙果

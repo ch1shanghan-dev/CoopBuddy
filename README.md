@@ -49,13 +49,26 @@ $ritsuShared = 'C:\SteamLibrary\steamapps\workshop\content\2868840\3747602295\sh
 
 | 文件 | 改动 |
 |---|---|
-| `src/CoopBots/BotRegistry.cs` | Bot 社区梗名 |
+| `src/CoopBots/BotRegistry.cs` | Bot 社区梗名；难度后缀按游戏语言切换（英文客户端不再中英混杂） |
 | `src/CoopBots/LobbyUi.cs` | 大厅名单显示梗名 |
+| `src/CoopBots/BotDifficulty.cs` | 作弊档说明补全「随机遗物」（中英文） |
 | `src/CoopBots/MapRouteOverlay.cs` | 黄线调用处直接 `return` 硬关闭，无开关 |
-| `src/CoopBots/CheatPatches.cs` | 作弊档 24 遗物哈希选择 + 已有跳过 |
+| `src/CoopBots/CheatPatches.cs` | 作弊档 24 遗物哈希选择 + 已有跳过；遗物池暴露给审计门禁读取 |
 | `src/CoopBots/RewardPatches.cs` / `ModEntry.cs` | 5 倍金币、能量 +1 的实盘与模拟器双向镜像 |
 | `src/CoopBots/CoopBots.csproj` | 本地构建补 `Steamworks.NET.dll` 引用，避免 CS0012 |
-| `src/CoopBots/mod_manifest.json` | MOD 身份与版本 `0.41.2-coopbuddy.3` |
+| `src/CoopBots.CombatSolver106/Sources/` | 回移 CombatSolver 上游 `8480097`/`65d234d`：未知 CardKeyword 走可回退异常、卡池遇非原生卡明确报错而非静默丢弃（改种子抽牌结果） |
+| `scripts/import-combatsolver-106-full.py` | 把上述回移写进导入 PATCHES，重导入可复现 |
+| `tests/PatchSmoke/RelicAuditScenarios.cs` | 遗物池静态门禁：直接读 `CheatBuffs.RelicPool`，断言 ID 合法、无重复、均有对应遗物类型；角色池限制属运行时，离线不覆盖 |
+| `src/CoopBots/mod_manifest.json` | MOD 身份与版本 `0.41.2-coopbuddy.4` |
+
+### 测试门禁
+
+```
+dotnet run --project tests/PatchSmoke/PatchSmoke.csproj \
+  -p:STS2DataDir="..." -p:RitsuLibDir="..." -p:RitsuLibSharedDir="..." \
+  --no-launch-profile -- --manifest-only     # 清单与加载顺序
+dotnet run --project tests/PatchSmoke/PatchSmoke.csproj ... -- --relic-audit   # 遗物池静态审计
+```
 
 ## 许可与致谢
 

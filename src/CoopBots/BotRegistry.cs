@@ -62,6 +62,9 @@ public static class BotRegistry
     public static string DisplayName(ulong playerId)
     {
         var difficulty = Difficulty(playerId);
-        return $"{BotName(playerId)} · {difficulty.Chinese()}";
+        // Nicknames stay Chinese community memes by design; only the tier
+        // suffix follows the game's locale so an English client isn't half zh.
+        var tier = BotUiTheme.Chinese() ? difficulty.Chinese() : difficulty.English();
+        return $"{BotName(playerId)} · {tier}";
     }
 }

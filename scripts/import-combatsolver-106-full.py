@@ -57,6 +57,81 @@ PATCHES = {
          '            ?? throw new InvalidOperationException("找不到本地玩家。");', 1),
         ("int madScienceUpgradeCapacity = MadScienceGrowth.CaptureRemainingCapacity(state);",
          "int madScienceUpgradeCapacity = MadScienceGrowth.CaptureRemainingCapacity(state, player);", 1),
+        # Backport upstream 8480097 + 65d234d: ignore foreign status/token cards in
+        # the fixed pre-registration, and fail loudly (not silently drop) on foreign
+        # cards in random pools, because dropping would change seeded draw outcomes.
+        ('            // Pre-register all Status and Token cards so fixed-card generation (Shiv, Dazed, Wound, Burn, Soul, SovereignBlade, etc.) is always O(1).\n'
+         '            foreach (CardModel card in ModelDb.CardPool<StatusCardPool>().AllCards)\n'
+         '                EnsureCanonicalCardDef(card);\n'
+         '            foreach (CardModel card in ModelDb.CardPool<TokenCardPool>().AllCards)\n'
+         '                EnsureCanonicalCardDef(card);',
+         '            // Pre-register vanilla fixed cards. RegisterPool validates eligible random candidates below.\n'
+         '            foreach (CardModel card in ModelDb.CardPool<StatusCardPool>().AllCards)\n'
+         '            {\n'
+         '                if (card.GetType().Assembly != typeof(AbstractModel).Assembly)\n'
+         '                    continue;\n'
+         '                EnsureCanonicalCardDef(card);\n'
+         '            }\n'
+         '            foreach (CardModel card in ModelDb.CardPool<TokenCardPool>().AllCards)\n'
+         '            {\n'
+         '                if (card.GetType().Assembly != typeof(AbstractModel).Assembly)\n'
+         '                    continue;\n'
+         '                EnsureCanonicalCardDef(card);\n'
+         '            }', 1),
+        ('                foreach (CardModel c in src)\n'
+         '                {\n'
+         '                    if (!rulesSnapshot.Allows(c))\n'
+         '                        continue;\n'
+         '                    ushort id = EnsureCanonicalCardDef(c);',
+         '                foreach (CardModel c in src)\n'
+         '                {\n'
+         '                    if (!rulesSnapshot.Allows(c))\n'
+         '                        continue;\n'
+         '                    // Dropping an eligible card would change the outcome of seeded draws.\n'
+         '                    VanillaRootGate.CheckModelType(c.GetType(), "card_pool");\n'
+         '                    ushort id = EnsureCanonicalCardDef(c);', 1),
+    ],
+    "src/HotKernel/State/HotKeywords.cs": [
+        # Backport upstream 8480097: unknown/modded CardKeyword must surface as a
+        # PredictionUnsupportedException (a NotSupportedException) so the failure
+        # boundary and fallback path catch it, instead of an unexpected crash.
+        ('using System.Runtime.CompilerServices;\n'
+         'using MegaCrit.Sts2.Core.Entities.Cards;',
+         'using System.Runtime.CompilerServices;\n'
+         'using CombatSolver.Engine.Common;\n'
+         'using MegaCrit.Sts2.Core.Entities.Cards;', 1),
+        ('        CardKeyword.Eternal => HotCardKeywordMask.Eternal,\n'
+         '        _ => throw new ArgumentOutOfRangeException(nameof(kw), kw, "Unsupported CardKeyword value."),\n'
+         '    };',
+         '        CardKeyword.Eternal => HotCardKeywordMask.Eternal,\n'
+         '        _ => ThrowUnsupportedKeyword(kw),\n'
+         '    };\n'
+         '\n'
+         '    [MethodImpl(MethodImplOptions.NoInlining)]\n'
+         '    private static HotCardKeywordMask ThrowUnsupportedKeyword(CardKeyword kw)\n'
+         '        => throw new PredictionUnsupportedException($"Unsupported CardKeyword value: {kw} ({(int)kw}).");', 1),
+    ],
+    "src/HotKernel/Import/VanillaRootGate.cs": [
+        # Backport upstream 65d234d: expose type-based check so card pools can be
+        # validated without an AbstractModel instance.
+        ('    private static void CheckModel(AbstractModel? model, string scope)\n'
+         '    {\n'
+         '        if (model == null)\n'
+         '            return;\n'
+         '        Type type = model.GetType();\n'
+         '        if (type.Assembly == VanillaAssembly)\n'
+         '            return;',
+         '    private static void CheckModel(AbstractModel? model, string scope)\n'
+         '    {\n'
+         '        if (model == null)\n'
+         '            return;\n'
+         '        CheckModelType(model.GetType(), scope);\n'
+         '    }\n'
+         '\n'
+         '    internal static void CheckModelType(Type type, string scope)\n'
+         '    {\n'
+         '        if (type.Assembly == VanillaAssembly)\n'
+         '            return;', 1),
     ],
     "src/Search/GrowthPolicy.cs": [
         ("public static int CaptureRemainingCapacity(CombatState combat)",
@@ -111,7 +186,9 @@ PATCHES = {
     ],
 }
 PATCH_NOTES = {
-    "src/HotKernel/Import/HotRootBuilder.cs": "per-seat capture: BuildFromLive takes an explicit player",
+    "src/HotKernel/Import/HotRootBuilder.cs": "per-seat capture: BuildFromLive takes an explicit player; backport 8480097/65d234d card-pool mod guards",
+    "src/HotKernel/State/HotKeywords.cs": "backport 8480097: unknown CardKeyword throws PredictionUnsupportedException",
+    "src/HotKernel/Import/VanillaRootGate.cs": "backport 65d234d: expose CheckModelType for card-pool validation",
     "src/Search/GrowthPolicy.cs": "per-seat capture: MadScience growth capacity reads the captured seat",
     "src/Search/GrowthOpportunityPolicy.cs": "per-seat capture: growth opportunity capture takes the captured seat",
     "src/Runtime/CombatRootSnapshot.cs": "per-seat capture: root snapshot takes an explicit player",
