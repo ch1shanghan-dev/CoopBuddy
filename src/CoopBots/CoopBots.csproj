@@ -34,6 +34,12 @@
       <HintPath>$(STS2DataDir)/0Harmony.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <!-- sts2.dll exposes Steamworks EResult in public signatures; the compiler
+         needs this reference even though the mod never calls Steam directly. -->
+    <Reference Include="Steamworks.NET">
+      <HintPath>$(STS2DataDir)/Steamworks.NET.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
   </ItemGroup>
 
   <ItemGroup Condition="'$(STS2ReferenceVersion)' != ''">

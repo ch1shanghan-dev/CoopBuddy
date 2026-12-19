@@ -6,10 +6,12 @@
 
 1. **Bot 用社区梗名**：鸡煲、猎宝、战士鸽、储君、骨妹、黄色奶龙（按席位轮换），取代原来的 `Bot 1 / Bot 2`。纯显示改动，不影响联机协议或 AI 行为。
 2. **地图路线黄线彻底关闭**：原版无条件在地图上画金色推荐路线，本 fork 从调用处直接关掉，没有设置也没有环境变量。
-3. **作弊档（Cheated）增强**：5 倍金币、战斗能量上限 +1、开局获得 1 个随机强力遗物。遗物按席位 NetId 确定性选择，全端一致，走游戏原生 `RelicCmd.Obtain` 广播同步。Flash / Pro 档不变，Bot 思考逻辑一律不动。
+3. **作弊档（Cheated）增强**：5 倍金币、战斗能量上限 +1、开局获得 1 个遗物。遗物池为指定的 24 个（中文名按游戏简中文本表逐项核对 ID）；按整个 NetId 做 Murmur 哈希后确定性选一个，已拥有的顺延到下一个，全端一致，走游戏原生 `RelicCmd.Obtain` 广播同步。Flash / Pro 档不变，Bot 思考逻辑一律不动。
 4. **独立 MOD id**：`CoopBuddy`，与原版 `CoopBots` 并存不冲突。**所有同房玩家必须装同一个 MOD**（原版也要求全员同版本）。
 
-作弊档随机遗物池：`ICE_CREAM`、`POTION_BELT`、`FROZEN_EGG`、`BAG_OF_PREPARATION`、`RING_OF_THE_SNAKE`、`ORICHALCUM`、`ANCHOR`、`PENNANT`、`LANTERN`、`COFFEE_DRIP`。全端按同一个 NetId 算出同一个遗物，不会因各自随机而不同步。
+作弊档遗物池（24 个）：微型帐篷 `MINIATURE_TENT`、火龙果 `DRAGON_FRUIT`、奇怪的灯 `BIZARRE_LAMP`、会员卡 `MEMBERSHIP_CARD`、工具箱 `TOOLBOX`、熔火之蛋 `MOLTEN_EGG`、毒素之蛋 `TOXIC_EGG`、冰淇淋 `ICE_CREAM`、铲子 `SHOVEL`、冻结之蛋 `FROZEN_EGG`、赌博筹码 `GAMBLING_CHIP`、烦人机关盒 `VEXING_PUZZLEBOX`、坚固钳子 `STURDY_CLAMP`、历石 `STONE_CALENDAR`、恶魔之舌 `DEMON_TONGUE`、寻龙尺 `DOWSING_ROD`、沙堡 `SAND_CASTLE`、古老牙齿 `ARCHAIC_TOOTH`、营养汤 `NUTRITIOUS_SOUP`、亮片 `GLITTER`、战锤 `WAR_HAMMER`、黑星 `BLACK_STAR`、符文金字塔 `RUNIC_PYRAMID`、潘多拉魔盒 `PANDORAS_BOX`。
+
+这个池不是全"无害"：潘多拉魔盒 / 古老牙齿 / 寻龙尺 / 沙堡 / 营养汤 / 亮片是拾取时改牌组或附魔，冰淇淋的能量结转、工具箱 / 烦人机关盒的未知牌，模拟器只部分镜像。能跑，但 Bot 的长期构筑评估可能失准。
 
 其余功能（Flash/Pro/Cheated 三档、战斗求解、选牌、商店、事件、营地、路线建议）与原版一致。
 
@@ -49,8 +51,11 @@ $ritsuShared = 'C:\SteamLibrary\steamapps\workshop\content\2868840\3747602295\sh
 |---|---|
 | `src/CoopBots/BotRegistry.cs` | Bot 社区梗名 |
 | `src/CoopBots/LobbyUi.cs` | 大厅名单显示梗名 |
-| `src/CoopBots/MapRouteOverlay.cs` | 黄线默认关 + `COOPBUDDY_SHOW_ROUTE` 开关 |
-| `src/CoopBots/mod_manifest.json` | MOD 身份与版本 |
+| `src/CoopBots/MapRouteOverlay.cs` | 黄线调用处直接 `return` 硬关闭，无开关 |
+| `src/CoopBots/CheatPatches.cs` | 作弊档 24 遗物哈希选择 + 已有跳过 |
+| `src/CoopBots/RewardPatches.cs` / `ModEntry.cs` | 5 倍金币、能量 +1 的实盘与模拟器双向镜像 |
+| `src/CoopBots/CoopBots.csproj` | 本地构建补 `Steamworks.NET.dll` 引用，避免 CS0012 |
+| `src/CoopBots/mod_manifest.json` | MOD 身份与版本 `0.41.2-coopbuddy.3` |
 
 ## 许可与致谢
 

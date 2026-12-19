@@ -20,21 +20,35 @@ namespace CoopBots;
 /// </summary>
 internal static class CheatBuffs
 {
-    // Strong, broadly-useful, shared-pool relics. Kept small and explicit:
-    // a random pool-wide draw could hand a seat a character-locked relic the
-    // simulator has no mirror for, which would desync predictions.
+    // User-picked pool. IDs resolved against the game's zh_CN title table, so
+    // the Chinese names map 1:1 to ModelDb relic entries. Mixed combat and
+    // pickup-time effects on purpose; see README for the risk notes.
     private static readonly string[] RelicPool =
     [
-        "ICE_CREAM",       // carry energy across turns
-        "POTION_BELT",     // +1 potion slot
-        "FROZEN_EGG",      // upgrade acquired powers
-        "BAG_OF_PREPARATION",
-        "RING_OF_THE_SNAKE",
-        "ORICHALCUM",      // start combat with +1 strength
-        "ANCHOR",          // 10 block turn 1
-        "PENNANT",         // powered-up first turn
-        "LANTERN",         // +1 energy turn 1
-        "COFFEE_DRIP",     // +1 energy each turn, -1 max HP (offset by the +1 cap)
+        "MINIATURE_TENT",   // 微型帐篷
+        "DRAGON_FRUIT",     // 火龙果
+        "BIZARRE_LAMP",     // 奇怪的灯
+        "MEMBERSHIP_CARD",  // 会员卡
+        "TOOLBOX",          // 工具箱
+        "MOLTEN_EGG",       // 熔火之蛋
+        "TOXIC_EGG",        // 毒素之蛋
+        "ICE_CREAM",        // 冰淇淋
+        "SHOVEL",           // 铲子
+        "FROZEN_EGG",       // 冻结之蛋
+        "GAMBLING_CHIP",    // 赌博筹码
+        "VEXING_PUZZLEBOX", // 烦人机关盒
+        "STURDY_CLAMP",     // 坚固钳子
+        "STONE_CALENDAR",   // 历石
+        "DEMON_TONGUE",     // 恶魔之舌
+        "DOWSING_ROD",      // 寻龙尺
+        "SAND_CASTLE",      // 沙堡
+        "ARCHAIC_TOOTH",    // 古老牙齿
+        "NUTRITIOUS_SOUP",  // 营养汤
+        "GLITTER",          // 亮片
+        "WAR_HAMMER",       // 战锤
+        "BLACK_STAR",       // 黑星
+        "RUNIC_PYRAMID",    // 符文金字塔
+        "PANDORAS_BOX",     // 潘多拉魔盒
     ];
 
     private static readonly HashSet<ulong> Granted = [];
@@ -60,9 +74,30 @@ internal static class CheatBuffs
 
     private static void GrantRelic(Player player)
     {
-        // Deterministic per-seat choice: same NetId -> same index on every peer.
-        var index = (int)((player.NetId >> 8) & 0xFF) % RelicPool.Length;
-        var id = RelicPool[index];
+        // Same NetId -> same index on every peer. Hashing the whole id (Murmur3
+        // finalizer) matters: using the seat serial alone always hit the first
+        // few pool entries, so a 24-entry pool would still hand out 4 relics.
+        ulong h = player.NetId;
+        h ^= h >> 33;
+        h *= 0xff51afd7ed558ccdUL;
+        h ^= h >> 33;
+        var start = (int)(h % (ulong)RelicPool.Length);
+
+        // Pickup-time relics can be granted again by the game but a second
+        // Pandora's Box / Archaic Tooth would rewrite the deck twice. Skip
+        // anything the seat already owns; probing order is deterministic too.
+        var owned = player.Relics.Select(r => r.Id.Entry)
+            .ToHashSet(StringComparer.Ordinal);
+        string? id = null;
+        for (var step = 0; step < RelicPool.Length; step++)
+        {
+            var candidate = RelicPool[(start + step) % RelicPool.Length];
+            if (owned.Contains(candidate)) continue;
+            id = candidate;
+            break;
+        }
+        if (id is null) return;
+
         var relic = ModelDb.AllRelics.FirstOrDefault(r => r.Id.Entry == id);
         if (relic is null)
         {
