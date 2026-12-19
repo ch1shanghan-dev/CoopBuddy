@@ -1,0 +1,21 @@
+{
+  "id": "CoopBuddy",
+  "name": "CoopBuddy / 联机搭子",
+  "author": "池子 (fork of CoopBots by xiwa + Codex)",
+  "description": "私人自用 fork：可配置 AI 队友，Bot 使用社区梗名，地图路线线默认关闭。Based on CoopBots (MIT).",
+  "version": "0.41.2-coopbuddy.1",
+  "has_pck": false,
+  "has_dll": true,
+  "extra_dlls": [
+    "CoopBots.CombatSolver106.dll",
+    "CoopBots.Kernel.dll"
+  ],
+  "affects_gameplay": true,
+  "dependencies": [
+    {
+      "id": "STS2-RitsuLib",
+      "min_version": "0.6.16"
+    }
+  ],
+  "min_game_version": "0.115.0"
+}

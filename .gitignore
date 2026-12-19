@@ -1,0 +1,84 @@
+.DS_Store
+work/
+outputs/
+**/bin/
+**/obj/
+**/releases/
+*.dll
+*.pdb
+*.exe
+*.zip
+*.rar
+*.dylib
+*.so
+local.props
+
+# Local package cache for the kernel project.
+src/CoopBots.Kernel/.nuget/
+src/CoopBots.CombatSolver106/.nuget/
+
+# Third-party projects kept in the working copy for reference only. They are not
+# ours to redistribute; what CoopBots does ship from upstream is recorded in
+# THIRD_PARTY_NOTICES.md.
+#
+# Since 2026-09-20 every reference copy lives under third_party/ (see
+# docs/PROJECT_MAP.md §3). The individual names below are kept for checkouts
+# that still hold them at the repository root.
+third_party/
+CombatSolver-main/
+CombatSolver-0.33.9/
+CombatSolver-upstream-main/
+STS2-AiTeammate-main/
+STS2MCP-main/
+sts2-advisor-main/
+StsCompanion/
+# The Random Foreseer reference copy the out-of-combat predictions were ported
+# from. Only the ported logic ships (src/CoopBots.Kernel/Vendor/OutOfCombat).
+StS2.RandomForeseer-0.13.14/
+
+
+# Python bytecode from the bake/import scripts.
+__pycache__/
+*.pyc
+/DEEPSEEK_API_KEY
+# Local credentials and machine configuration; project Agent instructions/skills ship.
+.env
+.env.*
+!.env.example
+/DEEPSEEK_API_KEY
+*.pfx
+*.p12
+*.pem
+id_rsa
+id_ed25519
+/.claude/settings.local.json
+
+# Live testing produces private state, histories and ownership markers.
+/logs/
+/profiles/
+/user_data/
+/mod-recordings/
+**/live-test.flag
+**/alloc-probe.flag
+/.coopbots-a10-benchmark.lock
+
+# Root-level diagnostic dumps, not reviewed public fixtures.
+/diagnostic-*.semantics.txt
+/ordinary-second-slot-native.json
+/EnchantmentsTable.csv
+/sixth-actual.txt
+/sixth-expected.txt
+/slow-*-actual.txt
+/slow-*-expected.txt
+/withering-actual.txt
+/withering-expected.txt
+
+# Raw native run snapshots stay private; public functional fixtures use an explicit reviewed allowlist.
+*.run.json
+
+# The multiplayer kernel importer and its required patch set are source inputs.
+!/scripts/import-combatsolver-kernel-41.py
+!/scripts/kernel-p1-adaptations-41.json
+
+# CoopBuddy: allow the distributable DLLs in package/ only
+!package/CoopBuddy/*.dll
