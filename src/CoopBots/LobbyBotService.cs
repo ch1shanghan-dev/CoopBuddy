@@ -43,9 +43,12 @@ public static class LobbyBotService
             {
                 if (player.GetType().GetField("character", BindingFlags.Instance | BindingFlags.Public)
                         ?.GetValue(player) is CharacterModel character)
+                {
                     title = character.Title.GetFormattedText();
+                    BotRegistry.RegisterCharacter(id, character.Id.Entry);
+                }
             }
-            catch { /* a lobby we cannot read still lists the bot by tier */ }
+            catch { /* a lobby we cannot read still lists the bot by its serial */ }
             roster.Add((id, title));
         }
         return roster;
@@ -104,7 +107,9 @@ public static class LobbyBotService
 
         var bot = Activator.CreateInstance(LobbyPlayerType)
             ?? throw new InvalidOperationException($"Cannot create {LobbyPlayerType.FullName}.");
-        SetField(bot, "id", BotRegistry.CreateId(difficulty, serial, freeSlot));
+        var botId = BotRegistry.CreateId(difficulty, serial, freeSlot);
+        SetField(bot, "id", botId);
+        BotRegistry.RegisterCharacter(botId, character.Id.Entry);
         SetField(bot, "slotId", freeSlot);
         SetField(bot, "character", character);
         SetField(bot, "unlockState", Field<object>(host, "unlockState"));
@@ -146,6 +151,7 @@ public static class LobbyBotService
             if (entry is null || Id(entry) != netId) continue;
             SetField(entry, "character", character);
             players[index] = entry;
+            BotRegistry.RegisterCharacter(netId, character.Id.Entry);
             return true;
         }
         return false;
@@ -179,6 +185,7 @@ public static class LobbyBotService
         var bot = players[index]!;
         var botId = Id(bot);
         players.RemoveAt(index);
+        BotRegistry.ForgetCharacter(botId);
         lobby.InputSynchronizer.OnPlayerDisconnected(botId);
         lobby.NetService.SendMessage(new PlayerLeftMessage(botId));
         InvokeListener(lobby, "RemotePlayerDisconnected", bot);

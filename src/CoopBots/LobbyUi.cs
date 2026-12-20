@@ -229,7 +229,7 @@ public static class LobbyUi
             {
                 var botTier = BotRegistry.Difficulty(id);
                 roster.AddChild(BotUiTheme.Text(
-                    $"• {BotRegistry.BotName(id)} · {(zh ? botTier.Chinese() : botTier.English())} · {character}",
+                    $"• {BotRegistry.BotName(id)} · {character}",
                     13, botTier.Cheats() ? BotUiTheme.Accent : BotUiTheme.Ink));
             }
 

@@ -43,28 +43,97 @@ public static class BotRegistry
             | ((ulong)(serial & 0xFF) << 8) | (uint)(slot & 0xFF);
     }
 
-    // CoopBuddy: STS2 community nicknames, one per seat. Kept purely cosmetic —
-    // the synthetic player id and network protocol are untouched.
-    private static readonly string[] CommunityNames =
-    [
-        "鸡煲",   // 故障机器人 · 社区「第四强」
-        "猎宝",   // 静默猎手 · 永远的 T0
-        "战士鸽", // 铁甲战士
-        "储君",   // 群星王座的继承人
-        "骨妹",       // 亡灵契约师
-        "黄色奶龙",   // The Fool
-    ];
+    // CoopBuddy: STS2 community nicknames belong to the CHARACTER a bot plays,
+    // never to its seat slot. The old seat-indexed table handed a Defect bot the
+    // Silent/Ironclad/Regent nicknames just because it sat in slot 1/2/3.
+    // Pools accept more entries later; the pick is derived from the bot's
+    // serial so every peer shows the same name. Purely cosmetic: the synthetic
+    // player id and network protocol are untouched.
+    private static readonly Dictionary<string, string[]> CommunityNamesByCharacter =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["DEFECT"] = ["鸡煲", "我已启动"],   // third Defect option pending owner's decision
+            ["SILENT"] = ["猎宝"],
+            ["IRONCLAD"] = ["战士鸽"],
+            ["REGENT"] = ["储君"],
+            ["NECROBINDER"] = ["骨妹"],
+            ["FOOL"] = ["黄色奶龙"],             // The Fool
+        };
 
-    /// <summary>CoopBuddy: the bare community nickname for a bot seat.</summary>
-    public static string BotName(ulong playerId)
-        => CommunityNames[Serial(playerId) % CommunityNames.Length];
+    private static readonly Dictionary<ulong, string> CharacterByNetId = new();
+    private static readonly object CharacterGate = new();
 
-    public static string DisplayName(ulong playerId)
+    /// <summary>Remember which character a bot seat plays, so its display name can be
+    /// chosen from that character's nickname pool on every screen.</summary>
+    public static void RegisterCharacter(ulong playerId, string? characterId)
     {
-        var difficulty = Difficulty(playerId);
-        // Nicknames stay Chinese community memes by design; only the tier
-        // suffix follows the game's locale so an English client isn't half zh.
-        var tier = BotUiTheme.Chinese() ? difficulty.Chinese() : difficulty.English();
-        return $"{BotName(playerId)} · {tier}";
+        if (!IsBot(playerId)) return;
+        var character = NormalizeCharacter(characterId);
+        if (character is null) return;
+        lock (CharacterGate)
+            CharacterByNetId[playerId] = character;
     }
+
+    public static void ForgetCharacter(ulong playerId)
+    {
+        lock (CharacterGate)
+            CharacterByNetId.Remove(playerId);
+    }
+
+    private static string? NormalizeCharacter(string? characterId)
+    {
+        if (string.IsNullOrWhiteSpace(characterId)) return null;
+        var value = characterId.Trim();
+        if (value.Equals("THE_FOOL", StringComparison.OrdinalIgnoreCase))
+            return "FOOL";
+        return value.ToUpperInvariant();
+    }
+
+    private static string? ResolveCharacter(ulong playerId)
+    {
+        lock (CharacterGate)
+        {
+            if (CharacterByNetId.TryGetValue(playerId, out var known))
+                return known;
+        }
+
+        // Clients that did not add the bot (everyone except the host) learn its
+        // character from the synchronized run state.
+        try
+        {
+            var player = MegaCrit.Sts2.Core.Runs.RunManager.Instance?
+                .DebugOnlyGetState()?.Players?
+                .FirstOrDefault(candidate => candidate.NetId == playerId);
+            var character = NormalizeCharacter(player?.Character?.Id.Entry);
+            if (character is not null)
+            {
+                lock (CharacterGate)
+                    CharacterByNetId[playerId] = character;
+                return character;
+            }
+        }
+        catch
+        {
+            // Outside a run (or before the run state exists): fall through.
+        }
+        return null;
+    }
+
+    /// <summary>CoopBuddy: the bare community nickname for a bot, from its character's pool.</summary>
+    public static string BotName(ulong playerId, string? characterId = null)
+    {
+        var character = NormalizeCharacter(characterId) ?? ResolveCharacter(playerId);
+        if (character is not null
+            && CommunityNamesByCharacter.TryGetValue(character, out var pool)
+            && pool.Length > 0)
+        {
+            var index = (Math.Max(1, Serial(playerId)) - 1) % pool.Length;
+            return pool[index];
+        }
+        // Never hand out another character's nickname when the character is not
+        // known yet (e.g. a remote client's lobby frame before the run starts).
+        return $"Bot {Serial(playerId)}";
+    }
+
+    public static string DisplayName(ulong playerId) => BotName(playerId);
 }

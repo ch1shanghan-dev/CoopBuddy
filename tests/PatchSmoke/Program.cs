@@ -21,6 +21,11 @@ if (args.Contains("--relic-audit"))
     RelicAuditScenarios.Run(); return;
 }
 
+if (args.Contains("--bot-naming-audit"))
+{
+    BotNamingScenarios.Run(); return;
+}
+
 if (args.Contains("--manifest-only"))
 {
     ModManifestScenarios.Run(); return;
