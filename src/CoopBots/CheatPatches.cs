@@ -53,6 +53,7 @@ internal static class CheatBuffs
     ];
 
     private static readonly HashSet<ulong> Granted = [];
+    private static readonly HashSet<string> GrantedRelicIds = new(StringComparer.Ordinal);
     private static RunState? lastRun;
 
     internal static void Tick(RunManager manager, RunState state)
@@ -61,6 +62,7 @@ internal static class CheatBuffs
         {
             lastRun = state;
             Granted.Clear();
+            GrantedRelicIds.Clear();
         }
         // Only the submitting peer issues the native grant command; every other
         // client receives it through the normal synchronizer.
@@ -69,16 +71,33 @@ internal static class CheatBuffs
         {
             if (!BotRegistry.IsCheated(player.NetId) || player.Creature is null) continue;
             if (!Granted.Add(player.NetId)) continue;
-            GrantRelic(player);
+            GrantRelic(player, state);
         }
     }
 
-    private static void GrantRelic(Player player)
+    private static ulong RunSalt(RunState state)
     {
-        // Same NetId -> same index on every peer. Hashing the whole id (Murmur3
-        // finalizer) matters: using the seat serial alone always hit the first
-        // few pool entries, so a 24-entry pool would still hand out 4 relics.
-        ulong h = player.NetId;
+        string? seed = null;
+        try { seed = state.Rng?.StringSeed; }
+        catch { /* no seed available: fall back to the NetId-only pick */ }
+        if (string.IsNullOrEmpty(seed)) return 0;
+        ulong h = 14695981039346656037UL; // FNV-1a offset basis
+        foreach (var c in seed)
+        {
+            h ^= c;
+            h *= 1099511628211UL;
+        }
+        h ^= h >> 33;
+        return h;
+    }
+
+    private static void GrantRelic(Player player, RunState state)
+    {
+        // Mix the current RUN's seed with the seat NetId: the NetId alone is
+        // constant for a seat (difficulty/serial/slot), which handed every new
+        // run the exact same relic. The run seed is shared by every peer, so
+        // the pick still matches once per run without a network message.
+        ulong h = player.NetId ^ RunSalt(state);
         h ^= h >> 33;
         h *= 0xff51afd7ed558ccdUL;
         h ^= h >> 33;
@@ -86,18 +105,20 @@ internal static class CheatBuffs
 
         // Pickup-time relics can be granted again by the game but a second
         // Pandora's Box / Archaic Tooth would rewrite the deck twice. Skip
-        // anything the seat already owns; probing order is deterministic too.
+        // anything the seat already owns and anything already handed to another
+        // cheated seat this run; probing order is deterministic too.
         var owned = player.Relics.Select(r => r.Id.Entry)
             .ToHashSet(StringComparer.Ordinal);
         string? id = null;
         for (var step = 0; step < RelicPool.Length; step++)
         {
             var candidate = RelicPool[(start + step) % RelicPool.Length];
-            if (owned.Contains(candidate)) continue;
+            if (owned.Contains(candidate) || GrantedRelicIds.Contains(candidate)) continue;
             id = candidate;
             break;
         }
         if (id is null) return;
+        GrantedRelicIds.Add(id);
 
         var relic = ModelDb.AllRelics.FirstOrDefault(r => r.Id.Entry == id);
         if (relic is null)
