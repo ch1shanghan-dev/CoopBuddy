@@ -2,6 +2,7 @@ using System.Reflection;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Multiplayer.Game;
@@ -110,6 +111,59 @@ internal static class CheatBuffs
 }
 
 /// <summary>
+/// CoopBuddy-only Cheated tier: +2 potion slots and a forced potion reward roll
+/// for every eligible combat reward. Both rules derive from the existing
+/// synthetic NetId, so no new network message is needed; the slot increase is
+/// applied on every peer and is idempotent across save/load.
+/// </summary>
+internal static class CheatPotions
+{
+    internal const int ExtraSlots = 2;
+    private const int BasePotionSlots = 3;
+
+    private static RunState? lastRun;
+    private static readonly HashSet<ulong> Applied = [];
+
+    internal static void Tick(RunState state)
+    {
+        if (!ReferenceEquals(lastRun, state))
+        {
+            lastRun = state;
+            Applied.Clear();
+        }
+
+        foreach (var player in state.Players)
+        {
+            if (!BotRegistry.IsCheated(player.NetId) || player.Creature is null) continue;
+            if (!Applied.Add(player.NetId)) continue;
+
+            // MaxPotionCount is _potionSlots.Count. A fresh bot has 3 (or 2 under
+            // the Tight Belt ascension); anything above 3 already includes this
+            // bonus from a save (or another slot source), so loading cannot stack it.
+            if (player.MaxPotionCount > BasePotionSlots) continue;
+            var before = player.MaxPotionCount;
+            player.AddToMaxPotionCount(ExtraSlots);
+            Log.Info($"CoopBuddy cheat: {BotRegistry.DisplayName(player.NetId)} potion slots {before} -> {player.MaxPotionCount}");
+        }
+    }
+}
+
+/// <summary>
+/// Forced potion reward for Cheated bots, implemented at the same hook the game
+/// and the reward predictor both consult. That keeps live rolls and the
+/// simulator's forecast identical without touching any relic.
+/// </summary>
+[HarmonyPatch(typeof(Hook), nameof(Hook.ShouldForcePotionReward))]
+internal static class BotForcePotionRewardPatch
+{
+    private static void Postfix(Player player, ref bool __result)
+    {
+        if (!__result && BotRegistry.IsCheated(player.NetId))
+            __result = true;
+    }
+}
+
+/// <summary>
 /// +1 max energy on the live board for Cheated seats. Mirrored in the simulator
 /// by CheatResolvers.MaxEnergyBonus (installed in ModEntry.RegisterKernelHooks).
 /// Patching PlayerCombatState.get_MaxEnergy (NOT Player.MaxEnergy) means the
@@ -127,7 +181,8 @@ internal static class BotMaxEnergyPatch
 }
 
 /// <summary>
-/// Drive the deterministic relic grant from the existing per-frame bot tick.
+/// Drive the deterministic relic grant and potion-slot grant from the existing
+/// per-frame bot tick.
 /// </summary>
 [HarmonyPatch(typeof(NRun), nameof(NRun._Process))]
 internal static class CheatBuffTickPatch
@@ -137,6 +192,8 @@ internal static class CheatBuffTickPatch
         var manager = RunManager.Instance;
         if (!manager.IsInProgress) return;
         var state = manager.DebugOnlyGetState();
-        if (state is not null) CheatBuffs.Tick(manager, state);
+        if (state is null) return;
+        CheatBuffs.Tick(manager, state);
+        CheatPotions.Tick(state);
     }
 }
