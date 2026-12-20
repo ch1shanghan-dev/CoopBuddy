@@ -16,7 +16,7 @@ public static class ModEntry
     /// </summary>
     public static readonly string Version = ResolveVersion();
 
-    internal const string FallbackVersion = "0.41.2-coopbuddy.10";
+    internal const string FallbackVersion = "0.41.2-coopbuddy.11";
 
     private static string ResolveVersion()
     {
@@ -93,11 +93,6 @@ public static class ModEntry
         CoopBots.Kernel.Vendor.SimulatedGoldGain.MultiplierResolver =
             static netId => BotRegistry.IsCheated(netId) ? 5 : 1;
 
-        // CoopBuddy: +1 max energy for Cheated bots. Same two-sided mirror as gold —
-        // the live patch is on PlayerCombatState.get_MaxEnergy, and the simulator's
-        // PersistentPowerSupport.GetModifiedMaxEnergy reads this resolver.
-        CoopBots.Kernel.Vendor.CheatResolvers.MaxEnergyBonus =
-            static netId => BotRegistry.IsCheated(netId) ? 1m : 0m;
     }
 }
 

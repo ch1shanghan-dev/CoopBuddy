@@ -74,6 +74,13 @@ public static class LobbyUi
         var zh = BotUiTheme.Chinese();
         var characters = ModelDb.AllCharacters.OrderBy(character => character.Id.Entry).ToList();
 
+        // Fixed card width: the description line is the widest dynamic text and
+        // changes length with the selected difficulty. Letting the content-sized
+        // card follow that text made the whole panel grow/shrink on every tier
+        // switch; a stable width plus a two-line description slot keeps it still.
+        var panelWidth = zh ? 420f : 440f;
+        const float hintHeight = 34f;
+
         panel = new PanelContainer
         {
             Name = PanelName,
@@ -89,6 +96,7 @@ public static class LobbyUi
             MouseFilter = Control.MouseFilterEnum.Stop,
             Theme = screen.Theme,
         };
+        panel.CustomMinimumSize = new Vector2(panelWidth, 0);
         panel.AddThemeStyleboxOverride("panel", BotUiTheme.Card());
         screen.AddChild(panel);
 
@@ -130,10 +138,12 @@ public static class LobbyUi
         root.AddChild(perfRow);
 
         // What the selected tier actually changes, so the choice is not a mystery.
-        // Deliberately not autowrapped: a wrapped label reports a near-zero minimum
-        // width, which would let the content-sized card collapse into a narrow
-        // column and wrap the description instead of being as wide as the text.
+        // The panel has a fixed width now, so the description wraps to that width
+        // and always reserves two lines; switching tiers never changes the height.
         var hint = BotUiTheme.Text(string.Empty, 12, BotUiTheme.Accent);
+        hint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        hint.CustomMinimumSize = new Vector2(0, hintHeight);
+        hint.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         root.AddChild(hint);
 
         var add = new Button

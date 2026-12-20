@@ -75,7 +75,7 @@ internal static partial class PersistentPowerSupport
         // The same native owner/turn dependency exists in Bread and Pael's Flesh.
         // Evaluate those captured listeners in order, rather than correcting a
         // value obtained from live PlayerCombatState after capture.
-        decimal result = player.MaxEnergy + CheatResolvers.MaxEnergyBonus(player.NetId);
+        decimal result = player.MaxEnergy;
         if (CombatManager.Instance.IsOverOrEnding && !CombatManager.Instance.IsStarting)
             return Math.Max(0, (int)result);
         foreach (AbstractModel listener in combat.IterateHookListeners())

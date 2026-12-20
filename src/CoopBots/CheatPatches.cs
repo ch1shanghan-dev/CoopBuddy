@@ -132,15 +132,21 @@ internal static class CheatBuffs
 }
 
 /// <summary>
-/// CoopBuddy-only Cheated tier: +2 potion slots and a forced potion reward roll
-/// for every eligible combat reward. Both rules derive from the existing
-/// synthetic NetId, so no new network message is needed; the slot increase is
-/// applied on every peer and is idempotent across save/load.
+/// CoopBuddy-only Cheated tier starting baseline: +1 max energy, +2 potion
+/// slots and 5x starting gold. Written through the game's own mutable state on
+/// every peer (Player.MaxEnergy / Player.AddToMaxPotionCount / Player.Gold) so
+/// the combat hook, the reward forecast and the simulator all read the same
+/// values without side-channel patches. Each guard is a no-op once a save
+/// already carries the upgraded value, so reloading cannot stack the bonuses.
 /// </summary>
-internal static class CheatPotions
+internal static class CheatBaseline
 {
-    internal const int ExtraSlots = 2;
-    private const int BasePotionSlots = 3;
+    internal const int BaseMaxEnergy = 3;
+    internal const int BasePotionSlots = 3;
+    internal const int BaseStartingGold = 99;
+    internal const int ExtraEnergy = 1;
+    internal const int ExtraPotionSlots = 2;
+    internal const int GoldMultiplier = 5;
 
     private static RunState? lastRun;
     private static readonly HashSet<ulong> Applied = [];
@@ -158,13 +164,25 @@ internal static class CheatPotions
             if (!BotRegistry.IsCheated(player.NetId) || player.Creature is null) continue;
             if (!Applied.Add(player.NetId)) continue;
 
-            // MaxPotionCount is _potionSlots.Count. A fresh bot has 3 (or 2 under
-            // the Tight Belt ascension); anything above 3 already includes this
-            // bonus from a save (or another slot source), so loading cannot stack it.
-            if (player.MaxPotionCount > BasePotionSlots) continue;
-            var before = player.MaxPotionCount;
-            player.AddToMaxPotionCount(ExtraSlots);
-            Log.Info($"CoopBuddy cheat: {BotRegistry.DisplayName(player.NetId)} potion slots {before} -> {player.MaxPotionCount}");
+            // A fresh seat is still on every base value; a loaded one already
+            // carries the upgraded values. Only touch each field when still at
+            // its base, so old saves pick up what they are missing without a
+            // second application on later reloads.
+            var fresh = player.MaxEnergy <= BaseMaxEnergy
+                && player.MaxPotionCount <= BasePotionSlots
+                && player.Gold == BaseStartingGold;
+
+            if (player.MaxEnergy <= BaseMaxEnergy)
+                player.MaxEnergy = BaseMaxEnergy + ExtraEnergy;
+
+            if (player.MaxPotionCount <= BasePotionSlots)
+                player.AddToMaxPotionCount(ExtraPotionSlots);
+
+            if (fresh)
+                player.Gold = BaseStartingGold * GoldMultiplier;
+
+            Log.Info($"CoopBuddy cheat: {BotRegistry.DisplayName(player.NetId)} baseline "
+                + $"energy={player.MaxEnergy}, potionSlots={player.MaxPotionCount}, gold={player.Gold}");
         }
     }
 }
@@ -185,23 +203,6 @@ internal static class BotForcePotionRewardPatch
 }
 
 /// <summary>
-/// +1 max energy on the live board for Cheated seats. Mirrored in the simulator
-/// by CheatResolvers.MaxEnergyBonus (installed in ModEntry.RegisterKernelHooks).
-/// Patching PlayerCombatState.get_MaxEnergy (NOT Player.MaxEnergy) means the
-/// base character value is untouched: no stacking across save/load.
-/// </summary>
-[HarmonyPatch(typeof(PlayerCombatState), "get_MaxEnergy")]
-internal static class BotMaxEnergyPatch
-{
-    private static void Postfix(PlayerCombatState __instance, ref int __result)
-    {
-        var playerField = AccessTools.Field(typeof(PlayerCombatState), "_player");
-        if (playerField?.GetValue(__instance) is not Player player) return;
-        if (BotRegistry.IsCheated(player.NetId)) __result += 1;
-    }
-}
-
-/// <summary>
 /// Drive the deterministic relic grant and potion-slot grant from the existing
 /// per-frame bot tick.
 /// </summary>
@@ -214,7 +215,7 @@ internal static class CheatBuffTickPatch
         if (!manager.IsInProgress) return;
         var state = manager.DebugOnlyGetState();
         if (state is null) return;
+        CheatBaseline.Tick(state);
         CheatBuffs.Tick(manager, state);
-        CheatPotions.Tick(state);
     }
 }
