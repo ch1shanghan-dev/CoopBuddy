@@ -52,12 +52,12 @@ public static class BotRegistry
     private static readonly Dictionary<string, string[]> CommunityNamesByCharacter =
         new(StringComparer.OrdinalIgnoreCase)
         {
-            ["DEFECT"] = ["鸡煲", "我已启动"],   // third Defect option pending owner's decision
-            ["SILENT"] = ["猎宝"],
-            ["IRONCLAD"] = ["战士鸽"],
-            ["REGENT"] = ["储君"],
-            ["NECROBINDER"] = ["骨妹"],
-            ["FOOL"] = ["黄色奶龙"],             // The Fool
+            ["DEFECT"] = ["鸡煲", "我已启动", "机宝"],
+            ["SILENT"] = ["猎宝", "猎姐", "哈基米"],
+            ["IRONCLAD"] = ["战士鸽", "战士哥", "红裤衩"],
+            ["REGENT"] = ["储君", "君乐宝", "君宝"],
+            ["NECROBINDER"] = ["骨妹", "骨人", "骨宝"],
+            ["FOOL"] = ["黄色奶龙", "奶龙", "愚者"],   // The Fool
         };
 
     private static readonly Dictionary<ulong, string> CharacterByNetId = new();

@@ -12,17 +12,23 @@ internal static class BotNamingScenarios
     {
         var cases = new (string Character, string[] Pool)[]
         {
-            ("DEFECT", ["鸡煲", "我已启动"]),
-            ("SILENT", ["猎宝"]),
-            ("IRONCLAD", ["战士鸽"]),
-            ("REGENT", ["储君"]),
-            ("NECROBINDER", ["骨妹"]),
-            ("FOOL", ["黄色奶龙"]),
+            ("DEFECT", ["鸡煲", "我已启动", "机宝"]),
+            ("SILENT", ["猎宝", "猎姐", "哈基米"]),
+            ("IRONCLAD", ["战士鸽", "战士哥", "红裤衩"]),
+            ("REGENT", ["储君", "君乐宝", "君宝"]),
+            ("NECROBINDER", ["骨妹", "骨人", "骨宝"]),
+            ("FOOL", ["黄色奶龙", "奶龙", "愚者"]),
         };
 
         foreach (var (character, pool) in cases)
         {
-            for (var serial = 1; serial <= 4; serial++)
+            if (pool.Length != 3 || pool.Distinct().Count() != 3)
+                throw new InvalidOperationException($"{character} must have exactly 3 distinct nicknames.");
+        }
+
+        foreach (var (character, pool) in cases)
+        {
+            for (var serial = 1; serial <= 5; serial++)
             {
                 var id = BotRegistry.CreateId(BotDifficulty.Cheated, serial, serial);
                 BotRegistry.RegisterCharacter(id, character);
@@ -42,25 +48,29 @@ internal static class BotNamingScenarios
             }
         }
 
-        // Two Defect bots must never borrow another character's nickname and
-        // must stay deterministic: serial 1 -> 鸡煲, serial 2 -> 我已启动.
+        // Three Defect bots must all get Defect nicknames, deterministically:
+        // serial 1 -> 鸡煲, serial 2 -> 我已启动, serial 3 -> 机宝 (then wrap).
         var first = BotRegistry.CreateId(BotDifficulty.Pro, 1, 1);
         var second = BotRegistry.CreateId(BotDifficulty.Pro, 2, 2);
+        var third = BotRegistry.CreateId(BotDifficulty.Pro, 3, 3);
         BotRegistry.RegisterCharacter(first, "DEFECT");
         BotRegistry.RegisterCharacter(second, "defect"); // case-insensitive
-        if (BotRegistry.BotName(first) != "鸡煲" || BotRegistry.BotName(second) != "我已启动")
+        BotRegistry.RegisterCharacter(third, "Defect");
+        if (BotRegistry.BotName(first) != "鸡煲"
+            || BotRegistry.BotName(second) != "我已启动"
+            || BotRegistry.BotName(third) != "机宝")
             throw new InvalidOperationException(
-                $"Defect pool order broken: '{BotRegistry.BotName(first)}', '{BotRegistry.BotName(second)}'");
+                $"Defect pool order broken: '{BotRegistry.BotName(first)}', '{BotRegistry.BotName(second)}', '{BotRegistry.BotName(third)}'");
 
         // Unknown character: must fall back to a neutral label, never another
         // character's nickname.
-        var unknown = BotRegistry.CreateId(BotDifficulty.Pro, 3, 3);
+        var unknown = BotRegistry.CreateId(BotDifficulty.Pro, 4, 4);
         var fallback = BotRegistry.BotName(unknown);
         if (fallback != $"Bot {BotRegistry.Serial(unknown)}")
             throw new InvalidOperationException($"Unknown-character fallback changed: '{fallback}'");
 
         Console.WriteLine(
-            "PASS bot-naming: names are character-bound (Defect=[鸡煲,我已启动] etc.), "
-            + "tier suffix removed, unknown character falls back to neutral.");
+            "PASS bot-naming: 3 character-bound nicknames per character "
+            + "(Defect=[鸡煲,我已启动,机宝] etc.), tier suffix removed, unknown character falls back to neutral.");
     }
 }

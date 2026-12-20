@@ -4,7 +4,7 @@
 
 ## 和原版的区别
 
-1. **Bot 用社区梗名，且按角色绑定**：故障机器人 = 鸡煲 / 我已启动；静默猎手 = 猎宝；铁甲战士 = 战士鸽；储君 = 储君；亡灵契约师 = 骨妹；愚者 = 黄色奶龙。同名角色多个 Bot 按序列在角色名字池里轮换，不再按席位乱套别的角色名；玩家列表不显示 `· 作弊` 等难度后缀。纯显示改动，不影响联机协议或 AI 行为。
+1. **Bot 用社区梗名，且按角色绑定**（每角色 3 个候选，同名角色多个 Bot 按序列轮换）：故障机器人 = 鸡煲 / 我已启动 / 机宝；静默猎手 = 猎宝 / 猎姐 / 哈基米；铁甲战士 = 战士鸽 / 战士哥 / 红裤衩；储君 = 储君 / 君乐宝 / 君宝；亡灵契约师 = 骨妹 / 骨人 / 骨宝；愚者 = 黄色奶龙 / 奶龙 / 愚者。不再按席位乱套别的角色名；玩家列表不显示 `· 作弊` 等难度后缀。纯显示改动，不影响联机协议或 AI 行为。
 2. **地图路线黄线彻底关闭**：原版无条件在地图上画金色推荐路线，本 fork 从调用处直接关掉，没有设置也没有环境变量。
 3. **作弊档（Cheated）增强**：5 倍金币、战斗能量上限 +1、开局获得 1 个遗物。遗物池为指定的 24 个（中文名按游戏简中文本表逐项核对 ID）；按整个 NetId 做 Murmur 哈希后确定性选一个，已拥有的顺延到下一个，全端一致，走游戏原生 `RelicCmd.Obtain` 广播同步。Flash / Pro 档不变，Bot 思考逻辑一律不动。
 4. **RitsuLib 总开关**：RitsuLib 设置页 → `CoopBuddy` → 「启用 CoopBuddy 队友」，全局持久化，默认开。关掉后大厅不再允许添加 Bot、局内 BotRuntime 主驱动停止。建议在大厅阶段切换；已入座的 Bot 可能仍响应原生选择事件。
@@ -65,7 +65,7 @@ $ritsuShared = 'C:\SteamLibrary\steamapps\workshop\content\2868840\3747602295\sh
 | `tests/PatchSmoke/BotNamingScenarios.cs` | 命名门禁：按角色池取名、无难度后缀、未知角色回退中性名 |
 | `tests/PatchSmoke/RelicAuditScenarios.cs` | 遗物池静态门禁：直接读 `CheatBuffs.RelicPool`，断言 ID 合法、无重复、均有对应遗物类型；角色池限制属运行时，离线不覆盖 |
 | `tests/PatchSmoke/MasterSwitchAuditScenarios.cs` | 总开关 IL 门禁：验证设置页注册、加 Bot 与局内驱动都读取开关 |
-| `src/CoopBots/mod_manifest.json` | MOD 身份与版本 `0.41.2-coopbuddy.7` |
+| `src/CoopBots/mod_manifest.json` | MOD 身份与版本 `0.41.2-coopbuddy.8` |
 
 ### 测试门禁
 
