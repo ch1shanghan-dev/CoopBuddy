@@ -23,7 +23,7 @@
    ```
    <游戏目录>/mods/CoopBuddy/
    ```
-   应包含 `mod_manifest.json`、`CoopBots.dll`、`CoopBots.Kernel.dll`、`CoopBots.CombatSolver106.dll`。
+   应包含 `mod_manifest.json`、`CoopBuddy.dll`、`CoopBots.Kernel.dll`、`CoopBots.CombatSolver106.dll`。主 DLL 文件名必须等于 MOD id（`CoopBuddy.dll`），否则加载器按 `<id>.dll` 找不到，MOD 会静默不加载。
 3. 先**禁用**原版 `CoopBots`（工坊 id 3800805592），避免两个 MOD 同时 hook 造成冲突。
 4. 启动游戏，在 MOD 列表里确认 `CoopBuddy / 联机搭子` 已启用。
 
@@ -44,7 +44,7 @@ $ritsuShared = 'C:\SteamLibrary\steamapps\workshop\content\2868840\3747602295\sh
   "-p:RitsuLibSharedDir=$ritsuShared" -p:NuGetAudit=false
 ```
 
-产物在 `src/CoopBots/bin/Release/net9.0/`，连同 `src/CoopBots/mod_manifest.json` 一起放进 `mods/CoopBuddy/`。
+产物在 `src/CoopBots/bin/Release/net9.0/`，把其中的 `CoopBots.dll` 重命名为 `CoopBuddy.dll`，连同 `CoopBots.Kernel.dll`、`CoopBots.CombatSolver106.dll`、`src/CoopBots/mod_manifest.json` 一起放进 `mods/CoopBuddy/`。
 
 ## 主要改动文件
 
@@ -64,7 +64,7 @@ $ritsuShared = 'C:\SteamLibrary\steamapps\workshop\content\2868840\3747602295\sh
 | `scripts/import-combatsolver-106-full.py` | 把上述回移写进导入 PATCHES，重导入可复现 |
 | `tests/PatchSmoke/RelicAuditScenarios.cs` | 遗物池静态门禁：直接读 `CheatBuffs.RelicPool`，断言 ID 合法、无重复、均有对应遗物类型；角色池限制属运行时，离线不覆盖 |
 | `tests/PatchSmoke/MasterSwitchAuditScenarios.cs` | 总开关 IL 门禁：验证设置页注册、加 Bot 与局内驱动都读取开关 |
-| `src/CoopBots/mod_manifest.json` | MOD 身份与版本 `0.41.2-coopbuddy.5` |
+| `src/CoopBots/mod_manifest.json` | MOD 身份与版本 `0.41.2-coopbuddy.6` |
 
 ### 测试门禁
 

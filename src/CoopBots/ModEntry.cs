@@ -16,13 +16,13 @@ public static class ModEntry
     /// </summary>
     public static readonly string Version = ResolveVersion();
 
-    internal const string FallbackVersion = "0.41.2-coopbuddy.5";
+    internal const string FallbackVersion = "0.41.2-coopbuddy.6";
 
     private static string ResolveVersion()
     {
         try
         {
-            if (ModStorage.For("CoopBots").ReadModFolderText("mod_manifest.json") is { } manifest)
+            if (ModStorage.For("CoopBuddy").ReadModFolderText("mod_manifest.json") is { } manifest)
             {
                 using var document = System.Text.Json.JsonDocument.Parse(manifest);
                 if (document.RootElement.TryGetProperty("version", out var value)
