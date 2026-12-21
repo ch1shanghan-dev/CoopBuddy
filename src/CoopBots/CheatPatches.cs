@@ -52,28 +52,53 @@ internal static class CheatBuffs
         "PANDORAS_BOX",     // 潘多拉魔盒
     ];
 
-    private static readonly HashSet<ulong> Granted = [];
-    private static readonly HashSet<string> GrantedRelicIds = new(StringComparer.Ordinal);
     private static RunState? lastRun;
+    private static readonly Dictionary<ulong, string> Targets = new();
+    private static readonly Dictionary<ulong, DateTime> LastAttemptUtc = new();
+    private const double RetrySeconds = 0.5;
 
     internal static void Tick(RunManager manager, RunState state)
     {
         if (!ReferenceEquals(lastRun, state))
         {
             lastRun = state;
-            Granted.Clear();
-            GrantedRelicIds.Clear();
+            Targets.Clear();
+            LastAttemptUtc.Clear();
         }
-        // CoopBuddy: every peer grants the SAME deterministic relic locally.
-        // Calling RelicCmd.Obtain only on the host did not replicate to clients
-        // (it is not inside a synchronized action), which made bot relic lists
-        // diverge. Every peer derives the same pick from (run seed, bot NetId),
-        // so running it on all peers converges without a network message.
-        foreach (var player in state.Players.OrderBy(candidate => candidate.NetId))
+
+        var bots = state.Players
+            .Where(candidate => BotRegistry.IsCheated(candidate.NetId) && candidate.Creature is not null)
+            .OrderBy(candidate => candidate.NetId)
+            .ToList();
+        if (bots.Count == 0) return;
+
+        if (Targets.Count != bots.Count || bots.Any(bot => !Targets.ContainsKey(bot.NetId)))
+            BuildTargets(bots, state);
+
+        foreach (var player in bots)
         {
-            if (!BotRegistry.IsCheated(player.NetId) || player.Creature is null) continue;
-            if (!Granted.Add(player.NetId)) continue;
-            GrantRelic(player, state);
+            if (!Targets.TryGetValue(player.NetId, out var id)) continue;
+
+            // Idempotent convergence: the game's opening PlayerData sync can
+            // overwrite an early local grant on the host (observed: host called
+            // RelicCmd.Obtain before "All player data received" and lost the
+            // relic, while the client kept it). All peers compute the same
+            // target from (run seed, bot NetId); any peer missing it re-grants.
+            if (player.Relics.Any(relic => relic.Id.Entry == id))
+                continue;
+            if (LastAttemptUtc.TryGetValue(player.NetId, out var last)
+                && (DateTime.UtcNow - last).TotalSeconds < RetrySeconds)
+                continue;
+            LastAttemptUtc[player.NetId] = DateTime.UtcNow;
+
+            var model = ModelDb.AllRelics.FirstOrDefault(relic => relic.Id.Entry == id);
+            if (model is null)
+            {
+                Log.Warn($"CoopBuddy cheat relic not found: {id}");
+                continue;
+            }
+            _ = RelicCmd.Obtain(model.ToMutable(), player, -1);
+            Log.Info($"CoopBuddy cheat: {BotRegistry.DisplayName(player.NetId)} obtained {id}");
         }
     }
 
@@ -93,43 +118,34 @@ internal static class CheatBuffs
         return h;
     }
 
-    private static void GrantRelic(Player player, RunState state)
+    private static void BuildTargets(IReadOnlyList<Player> bots, RunState state)
     {
-        // Mix the current RUN's seed with the seat NetId: the NetId alone is
-        // constant for a seat (difficulty/serial/slot), which handed every new
-        // run the exact same relic. The run seed is shared by every peer, so
-        // the pick still matches once per run without a network message.
-        ulong h = player.NetId ^ RunSalt(state);
-        h ^= h >> 33;
-        h *= 0xff51afd7ed558ccdUL;
-        h ^= h >> 33;
-        var start = (int)(h % (ulong)RelicPool.Length);
-
-        // Pickup-time relics can be granted again by the game but a second
-        // Pandora's Box / Archaic Tooth would rewrite the deck twice. Skip
-        // anything the seat already owns and anything already handed to another
-        // cheated seat this run; probing order is deterministic too.
-        var owned = player.Relics.Select(r => r.Id.Entry)
-            .ToHashSet(StringComparer.Ordinal);
-        string? id = null;
-        for (var step = 0; step < RelicPool.Length; step++)
+        Targets.Clear();
+        LastAttemptUtc.Clear();
+        var taken = new HashSet<string>(StringComparer.Ordinal);
+        var salt = RunSalt(state);
+        foreach (var player in bots)
         {
-            var candidate = RelicPool[(start + step) % RelicPool.Length];
-            if (owned.Contains(candidate) || GrantedRelicIds.Contains(candidate)) continue;
-            id = candidate;
-            break;
-        }
-        if (id is null) return;
-        GrantedRelicIds.Add(id);
+            ulong h = player.NetId ^ salt;
+            h ^= h >> 33;
+            h *= 0xff51afd7ed558ccdUL;
+            h ^= h >> 33;
+            var start = (int)(h % (ulong)RelicPool.Length);
 
-        var relic = ModelDb.AllRelics.FirstOrDefault(r => r.Id.Entry == id);
-        if (relic is null)
-        {
-            Log.Warn($"CoopBuddy cheat relic not found: {id}");
-            return;
+            var owned = player.Relics.Select(relic => relic.Id.Entry)
+                .ToHashSet(StringComparer.Ordinal);
+            string? chosen = null;
+            for (var step = 0; step < RelicPool.Length; step++)
+            {
+                var candidate = RelicPool[(start + step) % RelicPool.Length];
+                if (taken.Contains(candidate) || owned.Contains(candidate)) continue;
+                chosen = candidate;
+                break;
+            }
+            if (chosen is null) continue;
+            Targets[player.NetId] = chosen;
+            taken.Add(chosen);
         }
-        _ = RelicCmd.Obtain(relic.ToMutable(), player, -1);
-        Log.Info($"CoopBuddy cheat: {BotRegistry.DisplayName(player.NetId)} obtained {id}");
     }
 }
 

@@ -16,7 +16,7 @@ public static class ModEntry
     /// </summary>
     public static readonly string Version = ResolveVersion();
 
-    internal const string FallbackVersion = "0.41.2-coopbuddy.12";
+    internal const string FallbackVersion = "0.41.2-coopbuddy.13";
 
     private static string ResolveVersion()
     {
@@ -57,6 +57,7 @@ public static class ModEntry
             LobbyBotService.ValidateRuntimeSchema();
             var harmony = new Harmony("cn.xiwa.sts2.coopbots");
             harmony.PatchAll(typeof(ModEntry).Assembly);
+            ShowMoreNameBridge.Install(harmony);
             var parserMethod = SmartFormatParserConcurrencyPatch.TargetMethod();
             Log.Info($"CoopBots SmartFormat parser guard: target={parserMethod.DeclaringType!.FullName}.{parserMethod.Name} "
                 + $"assembly={parserMethod.Module.Assembly.GetName().Version} mvid={parserMethod.Module.ModuleVersionId}");
