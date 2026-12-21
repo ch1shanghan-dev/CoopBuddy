@@ -64,10 +64,12 @@ internal static class CheatBuffs
             Granted.Clear();
             GrantedRelicIds.Clear();
         }
-        // Only the submitting peer issues the native grant command; every other
-        // client receives it through the normal synchronizer.
-        if (!RunAuthority.IsSubmittingPeer(manager)) return;
-        foreach (var player in state.Players)
+        // CoopBuddy: every peer grants the SAME deterministic relic locally.
+        // Calling RelicCmd.Obtain only on the host did not replicate to clients
+        // (it is not inside a synchronized action), which made bot relic lists
+        // diverge. Every peer derives the same pick from (run seed, bot NetId),
+        // so running it on all peers converges without a network message.
+        foreach (var player in state.Players.OrderBy(candidate => candidate.NetId))
         {
             if (!BotRegistry.IsCheated(player.NetId) || player.Creature is null) continue;
             if (!Granted.Add(player.NetId)) continue;
@@ -149,40 +151,68 @@ internal static class CheatBaseline
     internal const int GoldMultiplier = 5;
 
     private static RunState? lastRun;
-    private static readonly HashSet<ulong> Applied = [];
+    private static readonly Dictionary<ulong, int> PotionTargets = new();
+    private static readonly HashSet<ulong> GoldDone = [];
 
     internal static void Tick(RunState state)
     {
         if (!ReferenceEquals(lastRun, state))
         {
             lastRun = state;
-            Applied.Clear();
+            PotionTargets.Clear();
+            GoldDone.Clear();
         }
 
-        foreach (var player in state.Players)
+        foreach (var player in state.Players.OrderBy(candidate => candidate.NetId))
         {
             if (!BotRegistry.IsCheated(player.NetId) || player.Creature is null) continue;
-            if (!Applied.Add(player.NetId)) continue;
 
-            // A fresh seat is still on every base value; a loaded one already
-            // carries the upgraded values. Only touch each field when still at
-            // its base, so old saves pick up what they are missing without a
-            // second application on later reloads.
-            var fresh = player.MaxEnergy <= BaseMaxEnergy
-                && player.MaxPotionCount <= BasePotionSlots
-                && player.Gold == BaseStartingGold;
+            var changed = false;
+            var beforeEnergy = player.MaxEnergy;
+            var beforePotions = player.MaxPotionCount;
+            var beforeGold = player.Gold;
 
+            // Re-assert every frame while the synced state sits at base. The
+            // host and client apply this at different moments during run start,
+            // and the game's player-state sync can overwrite one side's early
+            // write with the other side's not-yet-boosted value. A one-shot
+            // "Applied" guard left those two sides permanently different (the
+            // exact divergence RitsuLib reported at Neow/act transitions).
             if (player.MaxEnergy <= BaseMaxEnergy)
                 player.MaxEnergy = BaseMaxEnergy + ExtraEnergy;
 
-            if (player.MaxPotionCount <= BasePotionSlots)
-                player.AddToMaxPotionCount(ExtraPotionSlots);
+            // Target = first observed slot count + 2 (2 -> 4 on the current
+            // build, 3 -> 5 under effects that add a base slot). Only top up
+            // when a sync overwrite drops it below target; never stacks.
+            if (!PotionTargets.TryGetValue(player.NetId, out var potionTarget))
+            {
+                potionTarget = player.MaxPotionCount <= BasePotionSlots
+                    ? player.MaxPotionCount + ExtraPotionSlots
+                    : player.MaxPotionCount;
+                PotionTargets[player.NetId] = potionTarget;
+            }
+            if (player.MaxPotionCount < potionTarget)
+                player.AddToMaxPotionCount(potionTarget - player.MaxPotionCount);
 
-            if (fresh)
-                player.Gold = BaseStartingGold * GoldMultiplier;
+            // Starting gold: keep bumping base 99 -> 495 until some other value
+            // appears (reward/shop/event). If a sync resets 495 back to 99 before
+            // that, the next frame restores it on both peers.
+            if (!GoldDone.Contains(player.NetId))
+            {
+                if (player.Gold == BaseStartingGold)
+                    player.Gold = BaseStartingGold * GoldMultiplier;
+                else if (player.Gold != BaseStartingGold * GoldMultiplier)
+                    GoldDone.Add(player.NetId);
+            }
 
-            Log.Info($"CoopBuddy cheat: {BotRegistry.DisplayName(player.NetId)} baseline "
-                + $"energy={player.MaxEnergy}, potionSlots={player.MaxPotionCount}, gold={player.Gold}");
+            changed = beforeEnergy != player.MaxEnergy
+                || beforePotions != player.MaxPotionCount
+                || beforeGold != player.Gold;
+            if (changed)
+            {
+                Log.Info($"CoopBuddy cheat: {BotRegistry.DisplayName(player.NetId)} baseline "
+                    + $"energy={player.MaxEnergy}, potionSlots={player.MaxPotionCount}, gold={player.Gold}");
+            }
         }
     }
 }

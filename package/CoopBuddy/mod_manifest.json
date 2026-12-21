@@ -3,7 +3,7 @@
   "name": "CoopBuddy / 联机搭子",
   "author": "池子 (fork of CoopBots by xiwa + Codex)",
   "description": "私人自用 fork：社区梗名 Bot，黄线关闭，作弊档 5 倍金币 + 能量上限 +1 + 随机遗物。Based on CoopBots (MIT).",
-  "version": "0.41.2-coopbuddy.11",
+  "version": "0.41.2-coopbuddy.12",
   "has_pck": false,
   "has_dll": true,
   "extra_dlls": [

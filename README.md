@@ -7,6 +7,8 @@
 1. **Bot 用社区梗名，且按角色绑定**（每角色 3 个候选，同名角色多个 Bot 按序列轮换）：故障机器人 = 鸡煲 / 我已启动 / 机宝；静默猎手 = 猎宝 / 猎姐 / 哈基米；铁甲战士 = 战士鸽 / 战士哥 / 红裤衩；储君 = 储君 / 君乐宝 / 君宝；亡灵契约师 = 骨妹 / 骨人 / 骨宝；愚者 = 黄色奶龙 / 奶龙 / 愚者。不再按席位乱套别的角色名；玩家列表不显示 `· 作弊` 等难度后缀。纯显示改动，不影响联机协议或 AI 行为。
 2. **地图路线黄线彻底关闭**：原版无条件在地图上画金色推荐路线，本 fork 从调用处直接关掉，没有设置也没有环境变量。
 3. **作弊档（Cheated）增强**：5 倍金币（含初始金币 99 → 495）、战斗能量上限 +1（原生写 `Player.MaxEnergy`，模拟器直接读同一字段）、开局获得 1 个遗物、药水槽 +2（`Player.AddToMaxPotionCount(2)`）、战斗奖励强制掉药水（挂在 `Hook.ShouldForcePotionReward` 上，实盘与奖励预测器共用同一判定；不依赖任何遗物）。基线加成由每个联机端按 NetId 幂等补齐，存档重载不叠加。遗物池为指定的 24 个（中文名按游戏简中文本表逐项核对 ID）；按「当前局种子 + 整个 NetId」做哈希后确定性选一个，每局不同、全端一致；已拥有或本局别的作弊 Bot 已拿到的顺延到下一个，走游戏原生 `RelicCmd.Obtain` 广播同步。Flash / Pro 档不变，Bot 思考逻辑一律不动。
+   - **联机一致性重写（.12 起）**：作弊强化在单人和真人联机里都保持生效；改为让所有联机端按同一确定性结果收敛——开局加成（能量、药水槽、初始金币）每帧幂等补到目标值、不再一次性写入被开局同步覆盖；随机遗物改为每个端本地用相同 `(种子, NetId)` 选同一个并各自 `RelicCmd.Obtain`（旧的仅房主发放不会同步给客户端）。
+   - **Bot 对端发包保护（.12 起）**：给 `SteamHost.SendMessageToClient` 加前缀，丢弃发给合成 Bot NetId 的包，修掉 RitsuLib 加入大厅握手向 Bot 发包抛 `Could not find connection for peer <botId>` 导致真人无法加入的问题。
 4. **RitsuLib 总开关**：RitsuLib 设置页 → `CoopBuddy` → 「启用 CoopBuddy 队友」，全局持久化，默认开。关掉后大厅不再允许添加 Bot、局内 BotRuntime 主驱动停止。建议在大厅阶段切换；已入座的 Bot 可能仍响应原生选择事件。
 5. **独立 MOD id**：`CoopBuddy`，与原版 `CoopBots` 并存不冲突。**所有同房玩家必须装同一个 MOD**（原版也要求全员同版本）。
 
@@ -65,7 +67,7 @@ $ritsuShared = 'C:\SteamLibrary\steamapps\workshop\content\2868840\3747602295\sh
 | `tests/PatchSmoke/BotNamingScenarios.cs` | 命名门禁：按角色池取名、无难度后缀、未知角色回退中性名 |
 | `tests/PatchSmoke/RelicAuditScenarios.cs` | 遗物池静态门禁：直接读 `CheatBuffs.RelicPool`，断言 ID 合法、无重复、均有对应遗物类型；角色池限制属运行时，离线不覆盖 |
 | `tests/PatchSmoke/MasterSwitchAuditScenarios.cs` | 总开关 IL 门禁：验证设置页注册、加 Bot 与局内驱动都读取开关 |
-| `src/CoopBots/mod_manifest.json` | MOD 身份与版本 `0.41.2-coopbuddy.11` |
+| `src/CoopBots/mod_manifest.json` | MOD 身份与版本 `0.41.2-coopbuddy.12` |
 
 ### 测试门禁
 

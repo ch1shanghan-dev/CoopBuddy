@@ -38,7 +38,7 @@ public static class BotDifficultyNames
     {
         BotDifficulty.Flash => "0.5 秒/张 · 思考预算 ×0.5 · 出牌最快",
         BotDifficulty.Pro => "1.5 秒/张 · 思考预算 ×1.5 · 默认",
-        BotDifficulty.Cheated => "与 Pro 同节奏 · 5 倍金币（含初始） · 能量上限 +1 · 随机遗物 · 药水槽 +2 · 战斗药水必掉",
+        BotDifficulty.Cheated => "与 Pro 同节奏 · 5 倍金币（含初始） · 能量上限 +1 · 随机遗物 · 药水槽 +2 · 战斗药水必掉（单人与真人联机均生效，全端同步）",
         _ => "",
     };
 
@@ -46,7 +46,7 @@ public static class BotDifficultyNames
     {
         BotDifficulty.Flash => "0.5 s per card · thinking x0.5 · fastest",
         BotDifficulty.Pro => "1.5 s per card · thinking x1.5 · default",
-        BotDifficulty.Cheated => "Pro pacing · 5x gold (incl. starting) · +1 max energy · random relic · +2 potion slots · guaranteed potion",
+        BotDifficulty.Cheated => "Pro pacing · 5x gold (incl. starting) · +1 max energy · random relic · +2 potion slots · guaranteed potion (solo and co-op; synced on every peer)",
         _ => "",
     };
 
