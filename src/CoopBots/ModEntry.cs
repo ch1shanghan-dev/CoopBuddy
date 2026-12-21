@@ -16,7 +16,7 @@ public static class ModEntry
     /// </summary>
     public static readonly string Version = ResolveVersion();
 
-    internal const string FallbackVersion = "0.41.2-coopbuddy.14";
+    internal const string FallbackVersion = "0.41.2-coopbuddy.15";
 
     private static string ResolveVersion()
     {

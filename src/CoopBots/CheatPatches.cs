@@ -173,71 +173,70 @@ internal static class CheatBaseline
     internal const int ExtraPotionSlots = 2;
     internal const int GoldMultiplier = 5;
 
-    private static RunState? lastRun;
-    private static readonly Dictionary<ulong, int> PotionTargets = new();
-    private static readonly HashSet<ulong> GoldDone = [];
-
-    internal static void Tick(RunState state)
+    /// <summary>
+    /// Applied at Player construction / deserialization, not per frame. Both the
+    /// host and every client build bot Player objects from the same run data or
+    /// the same serialized state, so the boosted values are present from birth
+    /// and every later sync carries the same numbers. Guards make the call
+    /// idempotent: a state that already carries the bonus (serialized from the
+    /// host, or loaded from a newer save) is left untouched and never stacks.
+    /// </summary>
+    internal static void Apply(Player player)
     {
-        if (!ReferenceEquals(lastRun, state))
+        if (player is null || !BotRegistry.IsCheated(player.NetId)) return;
+        var changed = false;
+
+        if (player.MaxEnergy <= BaseMaxEnergy)
         {
-            lastRun = state;
-            PotionTargets.Clear();
-            GoldDone.Clear();
+            player.MaxEnergy = BaseMaxEnergy + ExtraEnergy;
+            changed = true;
         }
 
-        foreach (var player in state.Players)
+        if (player.MaxPotionCount <= BasePotionSlots)
         {
-            if (!BotRegistry.IsCheated(player.NetId) || player.Creature is null) continue;
+            player.AddToMaxPotionCount(ExtraPotionSlots);
+            changed = true;
+        }
 
-            var changed = false;
-            var beforeEnergy = player.MaxEnergy;
-            var beforePotions = player.MaxPotionCount;
-            var beforeGold = player.Gold;
+        if (player.Gold == BaseStartingGold)
+        {
+            player.Gold = BaseStartingGold * GoldMultiplier;
+            changed = true;
+        }
 
-            // Re-assert every frame while the synced state sits at base. The
-            // host and client apply this at different moments during run start,
-            // and the game's player-state sync can overwrite one side's early
-            // write with the other side's not-yet-boosted value. A one-shot
-            // "Applied" guard left those two sides permanently different (the
-            // exact divergence RitsuLib reported at Neow/act transitions).
-            if (player.MaxEnergy <= BaseMaxEnergy)
-                player.MaxEnergy = BaseMaxEnergy + ExtraEnergy;
-
-            // Target = first observed slot count + 2 (2 -> 4 on the current
-            // build, 3 -> 5 under effects that add a base slot). Only top up
-            // when a sync overwrite drops it below target; never stacks.
-            if (!PotionTargets.TryGetValue(player.NetId, out var potionTarget))
-            {
-                potionTarget = player.MaxPotionCount <= BasePotionSlots
-                    ? player.MaxPotionCount + ExtraPotionSlots
-                    : player.MaxPotionCount;
-                PotionTargets[player.NetId] = potionTarget;
-            }
-            if (player.MaxPotionCount < potionTarget)
-                player.AddToMaxPotionCount(potionTarget - player.MaxPotionCount);
-
-            // Starting gold: keep bumping base 99 -> 495 until some other value
-            // appears (reward/shop/event). If a sync resets 495 back to 99 before
-            // that, the next frame restores it on both peers.
-            if (!GoldDone.Contains(player.NetId))
-            {
-                if (player.Gold == BaseStartingGold)
-                    player.Gold = BaseStartingGold * GoldMultiplier;
-                else if (player.Gold != BaseStartingGold * GoldMultiplier)
-                    GoldDone.Add(player.NetId);
-            }
-
-            changed = beforeEnergy != player.MaxEnergy
-                || beforePotions != player.MaxPotionCount
-                || beforeGold != player.Gold;
-            if (changed)
-            {
-                Log.Info($"CoopBuddy cheat: {BotRegistry.DisplayName(player.NetId)} baseline "
-                    + $"energy={player.MaxEnergy}, potionSlots={player.MaxPotionCount}, gold={player.Gold}");
-            }
+        if (changed)
+        {
+            Log.Info($"CoopBuddy cheat: {BotRegistry.DisplayName(player.NetId)} baseline "
+                + $"energy={player.MaxEnergy}, potionSlots={player.MaxPotionCount}, gold={player.Gold}");
         }
     }
+}
+
+[HarmonyPatch]
+internal static class CheatBaselineCtorPatch
+{
+    // Player has both a parameterless constructor and the full run-data one.
+    // Patch every constructor so whichever path creates the player gets the
+    // baseline; the guards make double application impossible.
+    private static IEnumerable<MethodBase> TargetMethods() =>
+        typeof(Player).GetConstructors(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+
+    private static void Postfix(Player __instance) => CheatBaseline.Apply(__instance);
+}
+
+[HarmonyPatch(typeof(Player), nameof(Player.FromSerializable))]
+internal static class CheatBaselineLoadPatch
+{
+    private static void Postfix(Player __result)
+    {
+        if (__result is not null) CheatBaseline.Apply(__result);
+    }
+}
+
+[HarmonyPatch(typeof(Player), nameof(Player.SyncWithSerializedPlayer))]
+internal static class CheatBaselineSyncPatch
+{
+    private static void Postfix(Player __instance) => CheatBaseline.Apply(__instance);
 }
 
 /// <summary>
@@ -268,7 +267,6 @@ internal static class CheatBuffTickPatch
         if (!manager.IsInProgress) return;
         var state = manager.DebugOnlyGetState();
         if (state is null) return;
-        CheatBaseline.Tick(state);
         CheatBuffs.Tick(manager, state);
     }
 }
