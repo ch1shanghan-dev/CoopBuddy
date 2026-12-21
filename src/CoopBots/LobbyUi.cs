@@ -119,7 +119,7 @@ public static class LobbyUi
         var difficultySelect = new OptionButton { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         foreach (BotDifficulty tier in Enum.GetValues<BotDifficulty>())
             difficultySelect.AddItem(zh ? tier.Chinese() : tier.English());
-        difficultySelect.Select((int)BotDifficulty.Pro);
+        difficultySelect.Select((int)BotDifficulty.Cheated);
         root.AddChild(Row(zh ? "角色" : "Character", characterSelect));
         var difficultyRow = Row(zh ? "难度" : "Difficulty", difficultySelect);
         root.AddChild(difficultyRow);
@@ -290,7 +290,7 @@ public static class LobbyUi
         add.Pressed += () =>
         {
             var character = characters[Math.Clamp(characterSelect.Selected, 0, characters.Count - 1)];
-            Refresh(LobbyBotService.Add(lobby, character, Selected() ?? BotDifficulty.Pro, out var error) ? null : error,
+            Refresh(LobbyBotService.Add(lobby, character, Selected() ?? BotDifficulty.Cheated, out var error) ? null : error,
                 error: true);
         };
         remove.Pressed += () => Refresh(LobbyBotService.RemoveLast(lobby, out var error) ? null : error, error: true);

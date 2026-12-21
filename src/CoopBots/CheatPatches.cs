@@ -57,6 +57,8 @@ internal static class CheatBuffs
     private static readonly Dictionary<ulong, DateTime> LastAttemptUtc = new();
     private const double RetrySeconds = 0.5;
 
+    private static DateTime _nextScanUtc = DateTime.MinValue;
+
     internal static void Tick(RunManager manager, RunState state)
     {
         if (!ReferenceEquals(lastRun, state))
@@ -64,7 +66,12 @@ internal static class CheatBuffs
             lastRun = state;
             Targets.Clear();
             LastAttemptUtc.Clear();
+            _nextScanUtc = DateTime.MinValue;
         }
+        // Multiplayer throttles this to 4 Hz: the target list is fixed for the
+        // run and the per-player relic scan does not need 60 Hz on every peer.
+        if (DateTime.UtcNow < _nextScanUtc) return;
+        _nextScanUtc = DateTime.UtcNow.AddMilliseconds(250);
 
         var bots = state.Players
             .Where(candidate => BotRegistry.IsCheated(candidate.NetId) && candidate.Creature is not null)
@@ -179,7 +186,7 @@ internal static class CheatBaseline
             GoldDone.Clear();
         }
 
-        foreach (var player in state.Players.OrderBy(candidate => candidate.NetId))
+        foreach (var player in state.Players)
         {
             if (!BotRegistry.IsCheated(player.NetId) || player.Creature is null) continue;
 
