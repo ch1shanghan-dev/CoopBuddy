@@ -1,0 +1,13 @@
+CoopBuddy 0.41.2-coopbuddy.15 安装说明（发给联机朋友）
+
+适用：Slay the Spire 2 v0.115.0 + RitsuLib（工坊 id 3747602295，版本 >= 0.6.16）
+
+1. 取消订阅/禁用原版 CoopBots（工坊 3800805592）；绝不能和 CoopBuddy 同时启用。
+2. 删除旧的 mods\CoopBuddy 文件夹，把本压缩包里的 CoopBuddy 文件夹解压到：
+   C://SteamLibrary//steamapps//common//Slay the Spire 2\mods\
+   最终路径应是 ...\mods\CoopBuddy\mod_manifest.json 与 CoopBuddy.dll 等同级。
+3. 启动游戏，确认 MOD 列表里 CoopBuddy 已启用；房主和所有朋友必须同为 0.41.2-coopbuddy.15。
+4. 确认人人有 RitsuLib（工坊 3747602295），游戏版本同为 0.115.0。
+5. 联机时所有人都不启用 GodMod（或全员装同一版 GodMod 并启用）。
+
+注意：改完 MOD 列表必须重启游戏并开新局，不要续旧存档。

@@ -5,6 +5,7 @@ using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Runs;
 
@@ -23,7 +24,7 @@ internal static class BotCardChoiceDispatcher
         // state-machine frame no longer exists on later scoring passes.
         var purpose = SelectionPurpose(method, args);
         selection = Building.ConstructionDecision.RunAsync(player, () => {
-            TrySelectCore(method, args, purpose, out var value);
+            TrySelectGuarded(method, args, purpose, out var value);
             return value;
         }, () => {
             if (!AutoPilot.Drives(player.NetId)) throw new OperationCanceledException();
@@ -36,7 +37,60 @@ internal static class BotCardChoiceDispatcher
         => await task as IEnumerable<CardModel> ?? Array.Empty<CardModel>();
 
     public static bool TrySelect(MethodBase originalMethod, object[] args, out object? value)
-        => TrySelectCore(originalMethod, args, SelectionPurpose(originalMethod, args), out value);
+        => TrySelectGuarded(originalMethod, args, SelectionPurpose(originalMethod, args), out value);
+
+    private static bool TrySelectGuarded(MethodBase originalMethod, object[] args, string purpose, out object? value)
+    {
+        // This runs inside a synchronous Harmony Prefix on CombatManager.SetupPlayerTurn
+        // and friends. A kernel/capture exception must NEVER escape into the native
+        // selection chain: the awaited CardSelectCmd task would never complete and the
+        // player would be stuck with cards but no End Turn button. Degrade to the
+        // kernel-free heuristic selector instead, keeping the native choice alive.
+        try
+        {
+            return TrySelectCore(originalMethod, args, purpose, out value);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Log.Warn($"CoopBots card choice degraded for {purpose}: {ex.GetType().Name}: {ex.Message}");
+            return TrySelectHeuristic(originalMethod, args, purpose, out value);
+        }
+    }
+
+    private static bool TrySelectHeuristic(MethodBase originalMethod, object[] args, string purpose, out object? value)
+    {
+        value = null;
+        try
+        {
+            var player = args.OfType<Player>().FirstOrDefault()
+                ?? args.OfType<IEnumerable<CardModel>>().FirstOrDefault()?.FirstOrDefault()?.Owner;
+            if (player is null || !AutoPilot.Drives(player.NetId)) return false;
+            var cards = ExtractCards(args, player, originalMethod.Name).ToList();
+            var prefs = args.OfType<CardSelectorPrefs>().Cast<CardSelectorPrefs?>().FirstOrDefault();
+            var maySkip = args.OfType<bool>().FirstOrDefault() && SkippingIsFree();
+            var min = prefs?.MinSelect ?? (maySkip ? 0 : 1);
+            var max = prefs?.MaxSelect ?? 1;
+            var planned = BotBrain.SelectCards(player, cards, min, max, purpose, maySkip);
+            var returnValueType = ((MethodInfo)originalMethod).ReturnType.GenericTypeArguments[0];
+            if (returnValueType == typeof(CardModel))
+                value = planned.FirstOrDefault();
+            else
+            {
+                var bundles = args.OfType<IEnumerable<IReadOnlyList<CardModel>>>().FirstOrDefault();
+                value = (IEnumerable<CardModel>)(bundles is not null
+                    ? bundles.FirstOrDefault() ?? Array.Empty<CardModel>()
+                    : planned);
+            }
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"CoopBots card choice heuristic also failed for {purpose}: "
+                + $"{ex.GetType().Name}: {ex.Message}; falling back to native choice.");
+            value = null;
+            return false;
+        }
+    }
 
     private static bool TrySelectCore(MethodBase originalMethod, object[] args, string purpose, out object? value)
     {

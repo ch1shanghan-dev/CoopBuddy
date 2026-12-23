@@ -1,9 +1,14 @@
+using System.Collections.Concurrent;
+using System.Reflection;
+using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Models;
 
 namespace CoopBots.Kernel.Vendor;
 
 internal static partial class MonsterMoveEffects
 {
+    private static readonly ConcurrentDictionary<string, byte> ReportedMissingMembers = new();
+
     private static readonly IReadOnlyDictionary<string, string[]> StaticIntMembers =
         new Dictionary<string, string[]>(StringComparer.Ordinal)
         {
@@ -49,8 +54,24 @@ internal static partial class MonsterMoveEffects
         if (!StaticIntMembers.TryGetValue(monster.GetType().Name, out string[]? members))
             return new Dictionary<string, int>(0, StringComparer.Ordinal);
         Dictionary<string, int> values = new(members.Length, StringComparer.Ordinal);
+        Type type = monster.GetType();
         foreach (string member in members)
-            values.Add(member, MonsterValueReader.ReadInt(monster, member));
+        {
+            // A future game update can rename or remove one monster constant. The
+            // simulator may then mis-forecast that move, but it must never throw
+            // out of capture into the native turn-start card-selection prefix.
+            try
+            {
+                values.Add(member, MonsterValueReader.ReadInt(monster, member));
+            }
+            catch (Exception ex) when (ex is MissingMemberException or InvalidOperationException
+                                       or FieldAccessException or TargetException)
+            {
+                if (ReportedMissingMembers.TryAdd(type.Name + "." + member, 0))
+                    Log.Warn($"CoopBots kernel: monster static int unavailable "
+                        + $"{type.Name}.{member} ({ex.GetType().Name}: {ex.Message}); forecast degraded.");
+            }
+        }
         return values;
     }
 }

@@ -26,6 +26,11 @@ if (args.Contains("--bot-naming-audit"))
     BotNamingScenarios.Run(); return;
 }
 
+if (args.Contains("--monster-static-member-only"))
+{
+    MonsterStaticMemberScenarios.Run(); return;
+}
+
 if (args.Contains("--manifest-only"))
 {
     ModManifestScenarios.Run(); return;
