@@ -70,7 +70,7 @@ $ritsuShared = 'C:\SteamLibrary\steamapps\workshop\content\2868840\3747602295\sh
 | `tests/PatchSmoke/BotNamingScenarios.cs` | 命名门禁：按角色池取名、无难度后缀、未知角色回退中性名 |
 | `tests/PatchSmoke/RelicAuditScenarios.cs` | 遗物池静态门禁：直接读 `CheatBuffs.RelicPool`，断言 ID 合法、无重复、均有对应遗物类型；角色池限制属运行时，离线不覆盖 |
 | `tests/PatchSmoke/MasterSwitchAuditScenarios.cs` | 总开关 IL 门禁：验证设置页注册、加 Bot 与局内驱动都读取开关 |
-| `src/CoopBots/mod_manifest.json` | MOD 身份与版本 `0.41.2-coopbuddy.16` |
+| `src/CoopBots/mod_manifest.json` | MOD 身份与版本 `0.41.2-coopbuddy.17` |
 | `tests/PatchSmoke/MonsterStaticMemberScenarios.cs` | 怪物静态成员门禁：`DevotedSculptor._ritualGain` 为 static const，反射必须读出且 `CaptureStaticIntValues` 不漏 |
 
 ### 测试门禁

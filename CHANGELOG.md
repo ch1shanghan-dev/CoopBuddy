@@ -1,5 +1,12 @@
 # 版本变更记录 / Changelog
 
+## 0.41.2-coopbuddy.17 联机打字聊天（2026-12-25）
+
+- 新增局内文字聊天：`T` 打开输入框，`Enter` 发送，`Esc` 取消；单条最多 40 字，0.8 秒发送冷却。
+- 气泡复用原生 `NSpeechBubbleVfx`，挂在发言玩家角色头顶；非战斗界面改为屏幕左下方固定位置。
+- 文本去除方括号（防 BBCode 注入）、折叠换行与控制字符。消息为 `PlayerChatMessage` 展示型广播（不进 GameAction、不写 RunState/RNG），不参与 RitsuLib 状态校验；仅同版本 CoopBuddy 的真人队友可见。
+- 新增 `--chat-audit` 门禁，验证清洗规则与消息契约。
+
 ## 0.41.2 适配游戏 v0.115.0（2026-12-14）
 
 - 适配《杀戮尖塔 2》v0.115.0（Steam public-beta），逐席战斗求解升级至 CombatSolver v1.1.1。游戏通过 MOD 清单加载两个内核程序集。

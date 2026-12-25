@@ -89,6 +89,10 @@ public static partial class BotRuntime
             }
             var state = manager.DebugOnlyGetState();
             if (state is null) return;
+            // Co-op text chat: display/broadcast only, independent of bot seats
+            // and of the planner. Runs whenever a run is in progress and the mod
+            // master switch is on.
+            PlayerChat.Tick();
             ConstructionPerfSync.Tick();
             // One snapshot per act: a compact deck listing per bot, so a review
             // can compare the intended build against what was actually drafted.

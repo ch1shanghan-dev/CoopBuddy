@@ -31,6 +31,11 @@ if (args.Contains("--monster-static-member-only"))
     MonsterStaticMemberScenarios.Run(); return;
 }
 
+if (args.Contains("--chat-audit"))
+{
+    PlayerChatScenarios.Run(); return;
+}
+
 if (args.Contains("--manifest-only"))
 {
     ModManifestScenarios.Run(); return;

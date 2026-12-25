@@ -434,6 +434,7 @@ internal static class BotShopInitializePatch
         BotShopDriver.Initialize(__instance);
         BotChoicePlanSync.Initialize(__instance);
         BotCalloutSync.Initialize(__instance);
+        PlayerChat.Initialize(__instance);
         CrystalSphereSync.Initialize(__instance);
         ConstructionPerfSync.Initialize(__instance);
     }
